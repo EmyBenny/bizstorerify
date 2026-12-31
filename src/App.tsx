@@ -38,7 +38,7 @@ import { StorefrontPreview, type PreviewConfig } from './StorefrontPreview';
 type MainTab = 'storefront' | 'merchant' | 'status';
 
 const MERCHANT_NAV = [
-  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, status: 'Live in /storepilot' },
+  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, status: 'Live in /bizstorerify' },
   { id: 'store', label: 'My Store', icon: Store, status: 'Phase 2–3' },
   { id: 'builder', label: 'Storefront', icon: Palette, status: 'Phase 4' },
   { id: 'products', label: 'Products', icon: Package, status: 'Phase 5' },
@@ -170,7 +170,7 @@ export default function App() {
             <div>
               <p className="font-medium text-white">Visual Preview Mode</p>
               <p className="mt-0.5 text-[11px] text-white/65">
-                Live Next.js + Supabase app is in /storepilot/
+                Live Next.js + Supabase app is in /bizstorerify/
               </p>
             </div>
           </div>
@@ -449,7 +449,7 @@ export default function App() {
                   </h2>
                   <p className="mt-1 text-xs text-slate-500">
                     Matches the deep forest-green sidebar + mobile bottom footer navigation implemented in{' '}
-                    <code className="font-mono">/storepilot/src/components/layouts/dashboard-shell-client.tsx</code>.
+                    <code className="font-mono">/bizstorerify/src/components/layouts/dashboard-shell-client.tsx</code>.
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E3EFE8] px-3 py-1 text-xs font-medium text-[#13382C]">
@@ -489,7 +489,7 @@ export default function App() {
                 </p>
                 <p className="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed text-slate-600">
                   Real authentication, tenant switching, products, variants, digital asset storage,
-                  and atomic inventory adjustments run inside <code className="font-mono">/storepilot/</code>{' '}
+                  and atomic inventory adjustments run inside <code className="font-mono">/bizstorerify/</code>{' '}
                   once connected to your Supabase project and deployed on Vercel.
                 </p>
               </div>
@@ -506,7 +506,7 @@ export default function App() {
                 <p className="mt-3 max-w-2xl text-sm text-white/80">
                   Production Next.js 15 + Supabase + Vercel SaaS codebase lives inside{' '}
                   <code className="rounded bg-white/15 px-1.5 py-0.5 font-mono text-xs">
-                    /storepilot/
+                    /bizstorerify/
                   </code>{' '}
                   with strict multi-tenant Row Level Security and mobile web-app bottom navigation.
                 </p>
@@ -537,7 +537,7 @@ export default function App() {
 
               <section className="rounded-2xl border border-slate-200 bg-white p-6">
                 <h3 className="text-sm font-semibold text-[#10241D]">
-                  Migrations ({MIGRATIONS.length}) in /storepilot/supabase/migrations/
+                  Migrations ({MIGRATIONS.length}) in /bizstorerify/supabase/migrations/
                 </h3>
                 <ol className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {MIGRATIONS.map((m, i) => (
