@@ -16,7 +16,12 @@ import {
 } from "@/modules/auth/schemas";
 import type { ActionResult } from "@/types/auth";
 
-function ensureConfigured(): ActionResult | null {
+export type AuthActionState = ActionResult<{
+  reason?: "email_not_confirmed" | "rate_limited" | "smtp_error" | "verification_sent";
+  email?: string;
+}>;
+
+function ensureConfigured(): { ok: false; message: string } | null {
   if (!isSupabaseConfigured()) {
     return {
       ok: false,
@@ -24,6 +29,43 @@ function ensureConfigured(): ActionResult | null {
         "Supabase is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local (or Vercel Environment Variables) and restart the server.",
     };
   }
+  return null;
+}
+
+function classifyEmailDeliveryError(error: {
+  code?: string;
+  message?: string;
+  status?: number;
+}): { reason?: "rate_limited" | "smtp_error"; message: string } | null {
+  const code = (error.code ?? "").toLowerCase();
+  const msg = (error.message ?? "").toLowerCase();
+
+  if (
+    error.status === 429 ||
+    code === "over_email_send_rate_limit" ||
+    msg.includes("rate limit")
+  ) {
+    return {
+      reason: "rate_limited",
+      message:
+        "Too many verification emails were sent recently. Please wait a few minutes and try again. (Connect Custom SMTP in Supabase Authentication settings to remove the hourly limit.)",
+    };
+  }
+
+  if (
+    code === "email_address_not_authorized" ||
+    msg.includes("email address not authorized") ||
+    msg.includes("error sending confirmation") ||
+    msg.includes("error sending email") ||
+    msg.includes("smtp")
+  ) {
+    return {
+      reason: "smtp_error",
+      message:
+        "The verification email could not be sent right now. Configure Custom SMTP (e.g., Resend or Brevo) in Supabase → Authentication → SMTP Settings so Bizstorerify can email any user.",
+    };
+  }
+
   return null;
 }
 
@@ -63,9 +105,9 @@ async function resolveAppOrigin(): Promise<string> {
 }
 
 export async function loginAction(
-  _prevState: ActionResult | null,
+  _prevState: AuthActionState | null,
   formData: FormData,
-): Promise<ActionResult> {
+): Promise<AuthActionState> {
   const configError = ensureConfigured();
   if (configError) return configError;
 
@@ -93,6 +135,7 @@ export async function loginAction(
     return {
       ok: false,
       message: "Too many sign-in attempts. Please wait a few minutes and try again.",
+      data: { reason: "rate_limited", email: parsed.data.email },
     };
   }
 
@@ -103,9 +146,21 @@ export async function loginAction(
   });
 
   if (error) {
+    const code = (error.code ?? "").toLowerCase();
+    const msg = (error.message ?? "").toLowerCase();
+    if (code === "email_not_confirmed" || msg.includes("email not confirmed")) {
+      return {
+        ok: false,
+        message:
+          "Please verify your email address before signing in. Check your inbox and spam folder for the verification link from Bizstorerify, or resend it below.",
+        data: { reason: "email_not_confirmed", email: parsed.data.email },
+      };
+    }
+
     return {
       ok: false,
-      message: "Invalid email or password. Confirm your email address if you recently signed up.",
+      message: "Invalid email or password. If you just registered, verify your email first.",
+      data: { email: parsed.data.email },
     };
   }
 
@@ -114,9 +169,9 @@ export async function loginAction(
 }
 
 export async function registerAction(
-  _prevState: ActionResult | null,
+  _prevState: AuthActionState | null,
   formData: FormData,
-): Promise<ActionResult> {
+): Promise<AuthActionState> {
   const configError = ensureConfigured();
   if (configError) return configError;
 
@@ -140,6 +195,7 @@ export async function registerAction(
     return {
       ok: false,
       message: "Too many registration attempts. Please try again later.",
+      data: { reason: "rate_limited", email: parsed.data.email },
     };
   }
 
@@ -149,7 +205,7 @@ export async function registerAction(
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${appOrigin}/auth/callback?next=/onboarding`,
+      emailRedirectTo: `${appOrigin}/auth/callback?next=/onboarding%3Fverified%3D1`,
       data: {
         full_name: parsed.data.fullName,
       },
@@ -157,9 +213,39 @@ export async function registerAction(
   });
 
   if (error) {
+    const emailIssue = classifyEmailDeliveryError(error);
+    if (emailIssue) {
+      return {
+        ok: false,
+        message: emailIssue.message,
+        data: { reason: emailIssue.reason, email: parsed.data.email },
+      };
+    }
+
+    const code = (error.code ?? "").toLowerCase();
+    const msg = (error.message ?? "").toLowerCase();
+    if (code === "weak_password" || msg.includes("password")) {
+      return {
+        ok: false,
+        message:
+          "Choose a stronger password (at least 10 characters with uppercase, lowercase, and a number).",
+        data: { email: parsed.data.email },
+      };
+    }
+
+    if (msg.includes("database error")) {
+      return {
+        ok: false,
+        message: "We could not finish saving your account right now. Please try again in a moment.",
+        data: { email: parsed.data.email },
+      };
+    }
+
     return {
       ok: false,
-      message: "Unable to create account with those details. If you already registered, try signing in.",
+      message:
+        "Unable to create account with those details. If you already registered, try signing in or resetting your password.",
+      data: { email: parsed.data.email },
     };
   }
 
@@ -170,14 +256,15 @@ export async function registerAction(
   return {
     ok: true,
     message:
-      "If this email is new, check your inbox and spam folder for the verification link. Already registered? Try signing in or resend the verification email below.",
+      "We sent a verification link from Bizstorerify to your email. Open your inbox (or spam folder), click the link to verify your account, and then sign in with your email and password.",
+    data: { reason: "verification_sent", email: parsed.data.email },
   };
 }
 
 export async function resendVerificationEmailAction(
-  _prevState: ActionResult | null,
+  _prevState: AuthActionState | null,
   formData: FormData,
-): Promise<ActionResult> {
+): Promise<AuthActionState> {
   const configError = ensureConfigured();
   if (configError) return configError;
 
@@ -203,6 +290,7 @@ export async function resendVerificationEmailAction(
     return {
       ok: false,
       message: "Too many verification email requests. Please wait before trying again.",
+      data: { reason: "rate_limited", email: parsed.data.email },
     };
   }
 
@@ -212,22 +300,26 @@ export async function resendVerificationEmailAction(
     type: "signup",
     email: parsed.data.email,
     options: {
-      emailRedirectTo: `${appOrigin}/auth/callback?next=/onboarding`,
+      emailRedirectTo: `${appOrigin}/auth/callback?next=/onboarding%3Fverified%3D1`,
     },
   });
 
   if (error) {
+    const emailIssue = classifyEmailDeliveryError(error);
     return {
       ok: false,
       message:
-        "Could not send the verification email right now. If you are using Supabase's default mailer, check its rate limit or configure Custom SMTP in Supabase Authentication settings.",
+        emailIssue?.message ??
+        "Could not send the verification email right now. Check Supabase → Authentication → SMTP Settings or try again shortly.",
+      data: { reason: emailIssue?.reason ?? "smtp_error", email: parsed.data.email },
     };
   }
 
   return {
     ok: true,
     message:
-      "If an unverified account exists for that email, a fresh verification link has been sent. Check your inbox and spam folder.",
+      "If an unverified account exists for that email, a fresh Bizstorerify verification link has been sent. Check your inbox and spam folder.",
+    data: { reason: "verification_sent", email: parsed.data.email },
   };
 }
 

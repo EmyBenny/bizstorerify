@@ -1,20 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Mail } from "lucide-react";
 import { Suspense, useActionState, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { loginAction } from "@/modules/auth/actions";
+import { loginAction, resendVerificationEmailAction } from "@/modules/auth/actions";
 
 function LoginForm() {
   const searchParams = useSearchParams();
   const nextParam = searchParams.get("next") ?? "/dashboard";
   const callbackError = searchParams.get("error");
+  const verifiedParam = searchParams.get("verified");
   const [showPassword, setShowPassword] = useState(false);
+  const [showResend, setShowResend] = useState(false);
   const [state, formAction, pending] = useActionState(loginAction, null);
+  const [resendState, resendAction, resendPending] = useActionState(
+    resendVerificationEmailAction,
+    null,
+  );
+
+  const needsVerification =
+    state?.data?.reason === "email_not_confirmed" ||
+    callbackError === "link_expired" ||
+    callbackError === "invalid_callback";
 
   return (
     <div>
@@ -28,13 +39,23 @@ function LoginForm() {
         Access your merchant dashboard, orders, and online stores.
       </p>
 
-      {callbackError === "invalid_callback" ? (
+      {verifiedParam === "1" ? (
+        <Alert tone="success" className="mt-5 rounded-2xl">
+          Your email address is verified! Sign in below with your email and password.
+        </Alert>
+      ) : null}
+
+      {verifiedParam === "check" ? (
+        <Alert tone="success" className="mt-5 rounded-2xl">
+          Verification link opened. If you clicked it from your email app or another device,
+          your account is confirmed — sign in below with your email and password.
+        </Alert>
+      ) : null}
+
+      {callbackError === "link_expired" || callbackError === "invalid_callback" ? (
         <Alert tone="error" className="mt-5 rounded-2xl">
-          That verification link is invalid or has expired.{" "}
-          <Link href="/register" className="font-semibold underline">
-            Request a new verification link
-          </Link>
-          .
+          That verification link is invalid or has expired. Enter your email below to send a
+          fresh Bizstorerify verification link.
         </Alert>
       ) : null}
 
@@ -56,6 +77,7 @@ function LoginForm() {
             name="email"
             type="email"
             autoComplete="email"
+            defaultValue={state?.data?.email ?? ""}
             required
             className="mt-1.5 h-11 rounded-xl border-[#CFDCCF] bg-[#FAFDF9] text-[#072415] placeholder:text-[#7D9687] focus:border-[#237B14] focus:ring-[#B8F22C]/40"
             placeholder="you@yourbusiness.com"
@@ -111,7 +133,56 @@ function LoginForm() {
         </button>
       </form>
 
-      <div className="mt-7 border-t border-[#E6EEE5] pt-5 text-center text-sm text-[#4D695A]">
+      {needsVerification || showResend ? (
+        <div className="mt-6 rounded-2xl border border-[#DCE6DA] bg-[#F5F9F4] p-4">
+          <div className="flex items-start gap-2.5">
+            <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#237B14]" />
+            <div>
+              <p className="text-xs font-semibold text-[#072415]">
+                Resend verification email
+              </p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-[#526E5E]">
+                Enter the email you registered with to get a fresh Bizstorerify link.
+              </p>
+            </div>
+          </div>
+          {resendState?.message ? (
+            <Alert tone={resendState.ok ? "success" : "error"} className="mt-3 rounded-xl">
+              {resendState.message}
+            </Alert>
+          ) : null}
+          <form action={resendAction} className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <Input
+              name="email"
+              type="email"
+              required
+              defaultValue={state?.data?.email ?? ""}
+              autoComplete="email"
+              placeholder="you@yourbusiness.com"
+              className="h-10 rounded-xl border-[#CFDCCF] bg-white text-xs text-[#072415] placeholder:text-[#7D9687] focus:border-[#237B14]"
+            />
+            <button
+              type="submit"
+              disabled={resendPending}
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#062B16] px-5 text-xs font-bold text-[#B8F22C] transition-colors hover:bg-[#0B3E21] disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap"
+            >
+              {resendPending ? "Sending..." : "Resend link"}
+            </button>
+          </form>
+        </div>
+      ) : (
+        <div className="mt-4 text-center">
+          <button
+            type="button"
+            onClick={() => setShowResend(true)}
+            className="text-xs font-medium text-[#4D695A] underline-offset-4 transition-colors hover:text-[#072415] hover:underline"
+          >
+            Didn&apos;t receive your verification email?
+          </button>
+        </div>
+      )}
+
+      <div className="mt-6 border-t border-[#E6EEE5] pt-5 text-center text-sm text-[#4D695A]">
         New to Bizstorerify?{" "}
         <Link
           href="/register"

@@ -29,8 +29,25 @@ export default function RegisterPage() {
         Set up your free merchant workspace and verify your email address.
       </p>
 
-      {state?.message ? (
-        <Alert tone={state.ok ? "success" : "error"} className="mt-5 rounded-2xl">
+      {state?.ok ? (
+        <div className="mt-5 rounded-2xl border border-[#BFE0BB] bg-[#EFF8ED] p-4 text-sm text-[#103D1A]">
+          <p className="font-bold text-[#072415]">Check your email to verify your account</p>
+          <p className="mt-1 text-xs leading-relaxed text-[#2D5536]">{state.message}</p>
+          <ol className="mt-3 list-decimal space-y-1 pl-4 text-xs text-[#1E4727]">
+            <li>Open the verification email from Bizstorerify (check spam/junk too).</li>
+            <li>Click the verification link inside.</li>
+            <li>Sign in with your email and password to launch your store.</li>
+          </ol>
+          <Link
+            href="/login"
+            className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-full bg-[#062B16] px-4 text-xs font-bold text-[#B8F22C] transition-colors hover:bg-[#0B3E21]"
+          >
+            Go to sign in
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      ) : state?.message ? (
+        <Alert tone="error" className="mt-5 rounded-2xl">
           {state.message}
         </Alert>
       ) : null}
@@ -161,9 +178,11 @@ export default function RegisterPage() {
         ) : null}
         <form action={resendAction} className="mt-3 flex flex-col gap-2 sm:flex-row">
           <Input
+            key={state?.data?.email ?? "resend-email"}
             name="email"
             type="email"
             required
+            defaultValue={state?.data?.email ?? ""}
             autoComplete="email"
             placeholder="you@yourbusiness.com"
             className="h-10 rounded-xl border-[#CFDCCF] bg-white text-xs text-[#072415] placeholder:text-[#7D9687] focus:border-[#237B14]"

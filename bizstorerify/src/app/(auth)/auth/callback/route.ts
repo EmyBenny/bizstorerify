@@ -1,8 +1,8 @@
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { isSupabaseConfigured } from "@/config/env";
+import { getPublicEnv, isSupabaseConfigured } from "@/config/env";
 import { sanitizeNextPath } from "@/lib/security/redirect";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
   "signup",
@@ -13,28 +13,119 @@ const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
   "email",
 ]);
 
+function resolveRedirectOrigin(request: NextRequest): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, "");
+  if (configured && !/^https?:\/\/localhost(:\d+)?$/i.test(configured)) {
+    try {
+      return new URL(configured).origin;
+    } catch {
+      // Fall through to forwarded headers / request origin
+    }
+  }
+
+  const forwardedHost = (
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    ""
+  )
+    .split(",")[0]
+    ?.trim();
+
+  if (forwardedHost && /^[a-z0-9.-]+(:\d{1,5})?$/i.test(forwardedHost)) {
+    const isLocal =
+      /^localhost(:\d+)?$/i.test(forwardedHost) || /^127\.0\.0\.1(:\d+)?$/.test(forwardedHost);
+    return `${isLocal ? "http" : "https"}://${forwardedHost.toLowerCase()}`;
+  }
+
+  return request.nextUrl.origin;
+}
+
+function isPkceVerifierError(error: { code?: string; message?: string }): boolean {
+  const code = (error.code ?? "").toLowerCase();
+  const msg = (error.message ?? "").toLowerCase();
+  return (
+    code === "pkce_code_verifier_not_found" ||
+    msg.includes("code verifier") ||
+    msg.includes("pkce")
+  );
+}
+
 /**
  * Handles email verification and password recovery redirects from Supabase Auth.
- * Supports both PKCE authorization codes (`?code=`) and OTP token hashes (`?token_hash=&type=`).
+ * Supports both PKCE authorization codes (`?code=`) and cross-device OTP token
+ * hashes (`?token_hash=&type=`), guaranteeing session cookies are copied onto the
+ * redirect response.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const redirectOrigin = resolveRedirectOrigin(request);
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const rawType = searchParams.get("type") as EmailOtpType | null;
-  const next = sanitizeNextPath(searchParams.get("next"), "/dashboard");
+  const upstreamError = searchParams.get("error");
+  const upstreamErrorCode = (searchParams.get("error_code") ?? "").toLowerCase();
+
+  const defaultNext = rawType === "signup" ? "/onboarding?verified=1" : "/dashboard";
+  const next = sanitizeNextPath(searchParams.get("next"), defaultNext);
 
   if (!isSupabaseConfigured()) {
-    return NextResponse.redirect(`${origin}/login?error=not_configured`);
+    return NextResponse.redirect(`${redirectOrigin}/login?error=not_configured`);
   }
 
-  const supabase = await createSupabaseServerClient();
+  if (upstreamError) {
+    if (upstreamErrorCode === "otp_expired" || upstreamError === "access_denied") {
+      return NextResponse.redirect(`${redirectOrigin}/login?error=link_expired`);
+    }
+    return NextResponse.redirect(`${redirectOrigin}/login?error=invalid_callback`);
+  }
+
+  const env = getPublicEnv();
+  const cookiesToApply: Array<{ name: string; value: string; options: CookieOptions }> = [];
+
+  const supabase = createServerClient(
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet: Array<{ name: string; value: string; options: CookieOptions }>) {
+          cookiesToSet.forEach((cookie) => {
+            cookiesToApply.push(cookie);
+          });
+        },
+      },
+    },
+  );
+
+  const buildRedirect = (pathWithQuery: string) => {
+    const response = NextResponse.redirect(`${redirectOrigin}${pathWithQuery}`);
+    for (const { name, value, options } of cookiesToApply) {
+      response.cookies.set(name, value, {
+        ...options,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+      });
+    }
+    return response;
+  };
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(`${origin}${next}`);
+      return buildRedirect(next);
     }
+
+    // Cross-device / email-app clicks often lack the browser PKCE verifier cookie
+    // even after Supabase has already confirmed the user's email address.
+    if (isPkceVerifierError(error)) {
+      return NextResponse.redirect(`${redirectOrigin}/login?verified=check`);
+    }
+
+    return NextResponse.redirect(`${redirectOrigin}/login?error=link_expired`);
   }
 
   if (tokenHash && rawType && ALLOWED_OTP_TYPES.has(rawType)) {
@@ -43,9 +134,10 @@ export async function GET(request: NextRequest) {
       type: rawType,
     });
     if (!error) {
-      return NextResponse.redirect(`${origin}${next}`);
+      return buildRedirect(next);
     }
+    return NextResponse.redirect(`${redirectOrigin}/login?error=link_expired`);
   }
 
-  return NextResponse.redirect(`${origin}/login?error=invalid_callback`);
+  return NextResponse.redirect(`${redirectOrigin}/login?error=invalid_callback`);
 }
