@@ -218,28 +218,48 @@ export function StorefrontBuilderClient({
     return fd;
   }
 
+  function formatServerActionError(err: unknown): ActionResult {
+    const raw = err instanceof Error ? err.message : "";
+    const isNetworkOrStale =
+      /failed to fetch|networkerror|load failed|unexpected response|server action/i.test(raw);
+    return {
+      ok: false,
+      message: isNetworkOrStale
+        ? "Could not reach the server to save your changes. Please refresh the page and try again."
+        : "Something went wrong while updating your storefront. Please try again.",
+    };
+  }
+
   function handleSaveDraft() {
     setFeedback(null);
     startTransition(async () => {
-      const res = await saveStorefrontDraftAction(null, buildDraftFormData());
-      setFeedback(res);
-      if (res.ok) router.refresh();
+      try {
+        const res = await saveStorefrontDraftAction(null, buildDraftFormData());
+        setFeedback(res);
+        if (res.ok) router.refresh();
+      } catch (err) {
+        setFeedback(formatServerActionError(err));
+      }
     });
   }
 
   function handlePublish() {
     setFeedback(null);
     startTransition(async () => {
-      const draftRes = await saveStorefrontDraftAction(null, buildDraftFormData());
-      if (!draftRes.ok) {
-        setFeedback(draftRes);
-        return;
+      try {
+        const draftRes = await saveStorefrontDraftAction(null, buildDraftFormData());
+        if (!draftRes.ok) {
+          setFeedback(draftRes);
+          return;
+        }
+        const fd = new FormData();
+        fd.set("storeId", storeId);
+        const res = await publishStorefrontAction(fd);
+        setFeedback(res);
+        if (res.ok) router.refresh();
+      } catch (err) {
+        setFeedback(formatServerActionError(err));
       }
-      const fd = new FormData();
-      fd.set("storeId", storeId);
-      const res = await publishStorefrontAction(fd);
-      setFeedback(res);
-      if (res.ok) router.refresh();
     });
   }
 
@@ -249,9 +269,13 @@ export function StorefrontBuilderClient({
     fd.set("storeId", storeId);
     fd.set("targetStatus", targetStatus);
     startTransition(async () => {
-      const res = await unpublishStorefrontAction(fd);
-      setFeedback(res);
-      if (res.ok) router.refresh();
+      try {
+        const res = await unpublishStorefrontAction(fd);
+        setFeedback(res);
+        if (res.ok) router.refresh();
+      } catch (err) {
+        setFeedback(formatServerActionError(err));
+      }
     });
   }
 
@@ -261,10 +285,14 @@ export function StorefrontBuilderClient({
     fd.set("storeId", storeId);
     fd.set("subdomain", subdomain);
     startTransition(async () => {
-      const res = await createPreviewLinkAction(fd);
-      setFeedback({ ok: res.ok, message: res.message });
-      if (res.ok && res.data?.previewPath) {
-        setPreviewUrl(res.data.previewPath);
+      try {
+        const res = await createPreviewLinkAction(fd);
+        setFeedback({ ok: res.ok, message: res.message });
+        if (res.ok && res.data?.previewPath) {
+          setPreviewUrl(res.data.previewPath);
+        }
+      } catch (err) {
+        setFeedback(formatServerActionError(err));
       }
     });
   }
@@ -278,15 +306,19 @@ export function StorefrontBuilderClient({
     fd.set("kind", kind);
     fd.set("file", file);
     startTransition(async () => {
-      const res = await uploadStorefrontAssetAction(fd);
-      setFeedback({ ok: res.ok, message: res.message });
-      if (res.ok && res.data?.path) {
-        if (kind === "hero") {
-          setDoc((prev) => ({ ...prev, hero: { ...prev.hero, imagePath: res.data!.path } }));
-        } else {
-          setFaviconPath(res.data.path);
+      try {
+        const res = await uploadStorefrontAssetAction(fd);
+        setFeedback({ ok: res.ok, message: res.message });
+        if (res.ok && res.data?.path) {
+          if (kind === "hero") {
+            setDoc((prev) => ({ ...prev, hero: { ...prev.hero, imagePath: res.data!.path } }));
+          } else {
+            setFaviconPath(res.data.path);
+          }
+          router.refresh();
         }
-        router.refresh();
+      } catch (err) {
+        setFeedback(formatServerActionError(err));
       }
     });
   }

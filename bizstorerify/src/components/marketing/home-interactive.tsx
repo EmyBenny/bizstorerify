@@ -244,7 +244,7 @@ export function InteractiveBusinessHub() {
   return (
     <section
       id="hub"
-      className="relative overflow-hidden bg-[#042010] py-20 text-white lg:py-24"
+      className="relative overflow-hidden border-t border-white/10 bg-[#042010] py-20 text-white lg:py-24"
     >
       {/* Subtle atmospheric glow */}
       <div
