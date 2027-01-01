@@ -20,6 +20,10 @@ interface StorefrontProductGridProps {
   previewToken?: string | null;
   products: PublicStorefrontProduct[];
   primaryColor: string;
+  accentColor?: string;
+  surfaceColor?: string;
+  cardRadiusClass?: string;
+  buttonRadiusClass?: string;
   variant?: "minimal" | "portrait" | "tech" | "soft" | "compact" | "retail";
   isBuilderPreview?: boolean;
 }
@@ -29,6 +33,10 @@ export function StorefrontProductGrid({
   previewToken,
   products,
   primaryColor,
+  accentColor,
+  surfaceColor,
+  cardRadiusClass,
+  buttonRadiusClass,
   variant = "minimal",
   isBuilderPreview,
 }: StorefrontProductGridProps) {
@@ -60,16 +68,20 @@ export function StorefrontProductGrid({
         ? "aspect-[4/5]"
         : "aspect-square";
 
+  const resolvedRadius =
+    cardRadiusClass ??
+    (variant === "soft"
+      ? "rounded-3xl"
+      : variant === "tech" || variant === "compact"
+        ? "rounded-xl"
+        : "rounded-2xl");
+
   const cardShape =
-    variant === "soft"
-      ? "overflow-hidden rounded-3xl border border-black/5 bg-white"
-      : variant === "tech"
-        ? "overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
-        : variant === "compact"
-          ? "overflow-hidden rounded-xl border border-black/10 bg-white"
-          : variant === "portrait"
-            ? "overflow-hidden bg-transparent"
-            : "overflow-hidden rounded-2xl border border-slate-200/90 bg-white";
+    variant === "portrait"
+      ? "overflow-hidden bg-transparent"
+      : `overflow-hidden border border-black/10 ${resolvedRadius}`;
+
+  const ctaRadius = buttonRadiusClass ?? "rounded-lg";
 
   return (
     <div className={gridClass}>
@@ -89,12 +101,14 @@ export function StorefrontProductGrid({
               if (isBuilderPreview) e.preventDefault();
             }}
             className={`group flex flex-col transition-transform duration-200 hover:-translate-y-0.5 ${cardShape}`}
+            style={variant === "portrait" ? undefined : { backgroundColor: surfaceColor ?? "#FFFFFF" }}
           >
-            <div className={`relative w-full overflow-hidden bg-[#EEF2EF] ${imageAspect}`}>
+            <div className={`relative w-full overflow-hidden bg-black/[0.04] ${imageAspect}`}>
               {imageUrl ? (
                 <img
                   src={imageUrl}
                   alt={product.name}
+                  referrerPolicy="no-referrer"
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               ) : (
@@ -104,23 +118,23 @@ export function StorefrontProductGrid({
               )}
 
               {product.stock_status === "out_of_stock" ? (
-                <span className="absolute left-2.5 top-2.5 rounded-full bg-slate-900/85 px-2.5 py-0.5 text-[10px] font-medium text-white">
+                <span className="absolute left-2.5 top-2.5 bg-slate-900/85 px-2 py-0.5 text-[10px] font-medium text-white rounded-md">
                   Out of stock
                 </span>
               ) : product.stock_status === "low_stock" ? (
-                <span className="absolute left-2.5 top-2.5 rounded-full bg-[#F6ECE4] px-2.5 py-0.5 text-[10px] font-medium text-[#B45309]">
+                <span className="absolute left-2.5 top-2.5 bg-[#F6ECE4] px-2 py-0.5 text-[10px] font-medium text-[#B45309] rounded-md">
                   Low stock
                 </span>
               ) : (
-                <span className="absolute left-2.5 top-2.5 rounded-full bg-[#E3EFE8] px-2.5 py-0.5 text-[10px] font-medium text-[#13382C]">
+                <span className="absolute left-2.5 top-2.5 bg-[#E3EFE8] px-2 py-0.5 text-[10px] font-medium text-[#13382C] rounded-md">
                   In stock
                 </span>
               )}
 
               {hasSale ? (
                 <span
-                  className="absolute right-2.5 top-2.5 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
-                  style={{ backgroundColor: primaryColor }}
+                  className="absolute right-2.5 top-2.5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white rounded-md"
+                  style={{ backgroundColor: accentColor ?? primaryColor }}
                 >
                   Sale
                 </span>
@@ -157,13 +171,13 @@ export function StorefrontProductGrid({
 
               <div className="mt-auto flex items-center gap-1.5 pt-3">
                 <span
-                  className="flex-1 rounded-lg py-1.5 text-center text-xs font-medium text-white"
+                  className={`flex-1 py-1.5 text-center text-xs font-medium text-white ${ctaRadius}`}
                   style={{ backgroundColor: primaryColor }}
                 >
                   View details
                 </span>
                 <span
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500"
+                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center border border-slate-200 text-slate-500 ${ctaRadius}`}
                   aria-hidden="true"
                 >
                   <Bookmark className="h-3.5 w-3.5" />

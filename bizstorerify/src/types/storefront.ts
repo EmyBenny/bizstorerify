@@ -1,13 +1,27 @@
 import type { StorefrontFontKey, StorefrontThemeKey } from "@/config/storefront-themes";
+import type {
+  StorefrontBottomNavStyle,
+  StorefrontButtonStyle,
+  StorefrontCardRadius,
+  StorefrontLayoutArchetype,
+} from "@/config/storefront-theme-catalog";
 import type { BusinessAddress } from "@/types/database";
 
 export type StorefrontPublicationStatus = "draft" | "published" | "paused";
 
 export interface StorefrontDocument {
+  presetId?: string;
+  archetype?: StorefrontLayoutArchetype;
+  cardRadius?: StorefrontCardRadius;
+  buttonStyle?: StorefrontButtonStyle;
+  bottomNavStyle?: StorefrontBottomNavStyle;
   colors: {
     primary: string;
     secondary: string;
     background: string;
+    accent?: string;
+    surface?: string;
+    text?: string;
   };
   font: StorefrontFontKey;
   sections: {

@@ -5,6 +5,13 @@ import {
   STOREFRONT_THEME_KEYS,
   type StorefrontThemeKey,
 } from "@/config/storefront-themes";
+import {
+  STOREFRONT_BOTTOM_NAV_OPTIONS,
+  STOREFRONT_BUTTON_STYLE_OPTIONS,
+  STOREFRONT_CARD_RADIUS_OPTIONS,
+  STOREFRONT_LAYOUT_ARCHETYPES,
+  getPremadeThemeById,
+} from "@/config/storefront-theme-catalog";
 import type { StorefrontDocument } from "@/types/storefront";
 
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
@@ -29,10 +36,30 @@ function safeSocialUrl(label: string) {
     );
 }
 
+const optionalHexColor = z
+  .string()
+  .trim()
+  .optional()
+  .default("")
+  .refine((v) => v === "" || HEX_COLOR_REGEX.test(v), {
+    message: "Use a valid 6-digit hex colour.",
+  });
+
 export const storefrontDraftSchema = z.object({
   tenantId: z.string().uuid(),
   storeId: z.string().uuid(),
   themeKey: z.enum(STOREFRONT_THEME_KEYS),
+  presetId: z
+    .string()
+    .trim()
+    .max(64)
+    .regex(/^[a-z0-9-]*$/)
+    .optional()
+    .default(""),
+  archetype: z.enum(STOREFRONT_LAYOUT_ARCHETYPES).optional(),
+  cardRadius: z.enum(STOREFRONT_CARD_RADIUS_OPTIONS).optional(),
+  buttonStyle: z.enum(STOREFRONT_BUTTON_STYLE_OPTIONS).optional(),
+  bottomNavStyle: z.enum(STOREFRONT_BOTTOM_NAV_OPTIONS).optional(),
   seoTitle: z.string().trim().max(120, "SEO title must be 120 characters or fewer.").optional().default(""),
   seoDescription: z
     .string()
@@ -43,6 +70,9 @@ export const storefrontDraftSchema = z.object({
   primaryColor: z.string().regex(HEX_COLOR_REGEX, "Use a valid 6-digit hex colour."),
   secondaryColor: z.string().regex(HEX_COLOR_REGEX, "Use a valid 6-digit hex colour."),
   backgroundColor: z.string().regex(HEX_COLOR_REGEX, "Use a valid 6-digit hex colour."),
+  accentColor: optionalHexColor,
+  surfaceColor: optionalHexColor,
+  textColor: optionalHexColor,
   font: z.enum(FONT_KEYS),
   showHero: z.boolean(),
   showPromoBanner: z.boolean(),
@@ -88,13 +118,22 @@ export function mergeStorefrontDocument(
   storeName: string,
 ): StorefrontDocument {
   const preset = STOREFRONT_THEMES[themeKey] ?? STOREFRONT_THEMES["modern-minimal"];
+  const catalogPreset = getPremadeThemeById(raw?.presetId);
   return {
+    presetId: raw?.presetId ?? catalogPreset?.id,
+    archetype: raw?.archetype ?? catalogPreset?.archetype,
+    cardRadius: raw?.cardRadius ?? catalogPreset?.cardRadius ?? "rounded",
+    buttonStyle: raw?.buttonStyle ?? catalogPreset?.buttonStyle ?? "pill",
+    bottomNavStyle: raw?.bottomNavStyle ?? catalogPreset?.bottomNavStyle ?? "solid-bar",
     colors: {
-      primary: raw?.colors?.primary ?? preset.defaultColors.primary,
-      secondary: raw?.colors?.secondary ?? preset.defaultColors.secondary,
-      background: raw?.colors?.background ?? preset.defaultColors.background,
+      primary: raw?.colors?.primary ?? catalogPreset?.colors.primary ?? preset.defaultColors.primary,
+      secondary: raw?.colors?.secondary ?? catalogPreset?.colors.secondary ?? preset.defaultColors.secondary,
+      background: raw?.colors?.background ?? catalogPreset?.colors.background ?? preset.defaultColors.background,
+      accent: raw?.colors?.accent ?? catalogPreset?.colors.accent ?? preset.defaultColors.secondary,
+      surface: raw?.colors?.surface ?? catalogPreset?.colors.surface ?? preset.defaultColors.surface,
+      text: raw?.colors?.text ?? catalogPreset?.colors.text ?? preset.defaultColors.text,
     },
-    font: raw?.font ?? preset.defaultFont,
+    font: raw?.font ?? catalogPreset?.font ?? preset.defaultFont,
     sections: {
       showHero: raw?.sections?.showHero ?? true,
       showPromoBanner: raw?.sections?.showPromoBanner ?? true,
@@ -103,15 +142,15 @@ export function mergeStorefrontDocument(
       showAbout: raw?.sections?.showAbout ?? true,
     },
     hero: {
-      eyebrow: raw?.hero?.eyebrow ?? preset.defaultHero.eyebrow,
-      heading: raw?.hero?.heading ?? preset.defaultHero.heading,
-      subheading: raw?.hero?.subheading ?? preset.defaultHero.subheading,
-      ctaLabel: raw?.hero?.ctaLabel ?? preset.defaultHero.ctaLabel,
+      eyebrow: raw?.hero?.eyebrow ?? catalogPreset?.defaultHero.eyebrow ?? preset.defaultHero.eyebrow,
+      heading: raw?.hero?.heading ?? catalogPreset?.defaultHero.heading ?? preset.defaultHero.heading,
+      subheading: raw?.hero?.subheading ?? catalogPreset?.defaultHero.subheading ?? preset.defaultHero.subheading,
+      ctaLabel: raw?.hero?.ctaLabel ?? catalogPreset?.defaultHero.ctaLabel ?? preset.defaultHero.ctaLabel,
       ctaHref: raw?.hero?.ctaHref ?? "/shop",
       imagePath: raw?.hero?.imagePath ?? null,
     },
     promoBanner: {
-      text: raw?.promoBanner?.text ?? "",
+      text: raw?.promoBanner?.text ?? catalogPreset?.defaultPromoText ?? "",
       subtext: raw?.promoBanner?.subtext ?? "",
     },
     about: {

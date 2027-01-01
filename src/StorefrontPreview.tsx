@@ -19,6 +19,11 @@ export interface PreviewConfig {
   primary: string;
   secondary: string;
   background: string;
+  accent?: string;
+  surface?: string;
+  text?: string;
+  archetype?: string;
+  bottomNavStyle?: 'solid-bar' | 'floating-pill' | 'circular-dark';
   font: FontKey;
   eyebrow: string;
   heading: string;
@@ -47,8 +52,25 @@ export function StorefrontPreview({
   const preset = THEME_PRESETS[themeKey];
   const fontFamily =
     FONT_OPTIONS.find((f) => f.value === config.font)?.cssFamily ?? FONT_OPTIONS[0].cssFamily;
-  const isTech = themeKey === 'electronics-store';
+  const isTech = themeKey === 'electronics-store' && config.archetype !== 'split-sneakers';
   const navBarColor = isTech ? '#0F172A' : config.primary;
+  const accentColor = config.accent ?? config.secondary;
+  const surfaceColor = config.surface ?? '#FFFFFF';
+  const textColor = config.text ?? preset.defaultColors.text;
+  const isGradientHero =
+    config.archetype === 'creator-violet' || config.archetype === 'fintech-clean';
+  const isSoftHero =
+    config.archetype === 'service-booking' || config.archetype === 'cleaning-pastel';
+  const isDarkHero =
+    isGradientHero ||
+    themeKey === 'electronics-store' ||
+    themeKey === 'grocery-food' ||
+    config.archetype === 'cafe-menu' ||
+    config.archetype === 'food-delivery' ||
+    config.archetype === 'clinical-teal' ||
+    config.archetype === 'property-grid' ||
+    config.archetype === 'events-tickets' ||
+    config.archetype === 'split-sneakers';
 
   const emptyProductsGrid = (
     <div className="space-y-4">
@@ -59,9 +81,13 @@ export function StorefrontPreview({
             className={`rounded-full px-3 py-1 text-[11px] font-medium ${
               idx === 0
                 ? 'text-white'
-                : 'border border-slate-200 bg-white text-slate-600'
+                : 'border border-black/10 text-slate-700'
             }`}
-            style={idx === 0 ? { backgroundColor: navBarColor } : undefined}
+            style={
+              idx === 0
+                ? { backgroundColor: navBarColor }
+                : { backgroundColor: surfaceColor }
+            }
           >
             {cat}
           </span>
@@ -73,13 +99,14 @@ export function StorefrontPreview({
         {['Product slot 1', 'Product slot 2', 'Product slot 3'].map((slot, i) => (
           <div
             key={slot}
-            className={`overflow-hidden rounded-xl border border-slate-200/90 bg-white ${
+            className={`overflow-hidden rounded-xl border border-black/10 ${
               isMobileViewport && i === 2 ? 'hidden' : ''
             }`}
+            style={{ backgroundColor: surfaceColor }}
           >
-            <div className="relative aspect-square bg-[#EEF2EF]">
+            <div className="relative aspect-square bg-black/[0.04]">
               <span
-                className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                className={`absolute left-2 top-2 rounded-md px-2 py-0.5 text-[10px] font-medium ${
                   i === 1
                     ? 'bg-[#F6ECE4] text-[#B45309]'
                     : 'bg-[#E3EFE8] text-[#13382C]'
@@ -87,24 +114,24 @@ export function StorefrontPreview({
               >
                 {i === 1 ? 'Low stock slot' : 'In stock slot'}
               </span>
-              <div className="flex h-full items-center justify-center text-slate-400">
-                <Package className="h-7 w-7 opacity-55" />
+              <div className="flex h-full items-center justify-center opacity-45">
+                <Package className="h-7 w-7" />
               </div>
             </div>
             <div className="p-3">
-              <p className="text-xs font-semibold text-slate-900">{slot}</p>
-              <p className="mt-0.5 text-[11px] text-slate-500">From your catalog</p>
-              <p className="mt-1.5 font-mono text-xs font-semibold tabular-nums text-slate-900">
+              <p className="text-xs font-semibold">{slot}</p>
+              <p className="mt-0.5 text-[11px] opacity-60">From your catalog</p>
+              <p className="mt-1.5 font-mono text-xs font-semibold tabular-nums">
                 —
               </p>
               <div className="mt-2.5 flex items-center gap-1.5">
                 <span
-                  className="flex-1 rounded-lg py-1.5 text-center text-[11px] font-medium text-white"
+                  className="flex-1 rounded-full py-1.5 text-center text-[11px] font-medium text-white"
                   style={{ backgroundColor: navBarColor }}
                 >
                   View item
                 </span>
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-black/10 opacity-70">
                   <Bookmark className="h-3.5 w-3.5" />
                 </span>
               </div>
@@ -112,7 +139,7 @@ export function StorefrontPreview({
           </div>
         ))}
       </div>
-      <p className="text-center text-[11px] text-slate-500">
+      <p className="text-center text-[11px] opacity-60">
         Layout placeholders only — real merchant products, prices, and stock appear automatically once connected to Supabase.
       </p>
     </div>
@@ -123,7 +150,7 @@ export function StorefrontPreview({
       className="relative flex min-h-[600px] flex-col"
       style={{
         backgroundColor: config.background,
-        color: preset.defaultColors.text,
+        color: textColor,
         fontFamily,
       }}
     >
@@ -141,7 +168,7 @@ export function StorefrontPreview({
         className={`sticky top-0 z-10 border-b ${
           isTech
             ? 'border-slate-800 bg-slate-950 text-white'
-            : 'border-slate-200/80 bg-white text-slate-900'
+            : 'border-black/10 bg-white text-slate-900'
         }`}
       >
         <div className="flex h-14 items-center justify-between gap-3 px-4">
@@ -202,22 +229,23 @@ export function StorefrontPreview({
           <section className="px-4 pt-5">
             <div
               className={`rounded-2xl p-6 ${
-                themeKey === 'electronics-store'
-                  ? 'bg-slate-950 text-white'
-                  : themeKey === 'grocery-food'
-                    ? 'text-white'
-                    : 'border border-slate-200/80 bg-white'
-              }`}
-              style={themeKey === 'grocery-food' ? { backgroundColor: navBarColor } : undefined}
+                config.archetype === 'luxury-jewelry' ? 'text-center' : ''
+              } ${isDarkHero ? 'text-white' : 'border border-black/10'}`}
+              style={{
+                background: isGradientHero
+                  ? `linear-gradient(135deg, ${config.primary} 0%, ${config.secondary} 100%)`
+                  : isDarkHero
+                    ? navBarColor
+                    : isSoftHero
+                      ? `${accentColor}40`
+                      : surfaceColor,
+              }}
             >
               {config.eyebrow ? (
                 <p
-                  className="text-[11px] font-semibold uppercase tracking-[0.18em]"
+                  className="text-[11px] font-semibold"
                   style={{
-                    color:
-                      themeKey === 'electronics-store' || themeKey === 'grocery-food'
-                        ? 'rgba(255,255,255,0.75)'
-                        : config.secondary,
+                    color: isDarkHero ? accentColor : config.secondary,
                   }}
                 >
                   {config.eyebrow}
@@ -226,14 +254,23 @@ export function StorefrontPreview({
               <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
                 {config.heading}
               </h2>
-              <p className="mt-2 max-w-lg text-xs leading-relaxed opacity-75 sm:text-sm">
+              <p className={`mt-2 max-w-lg text-xs leading-relaxed opacity-80 sm:text-sm ${config.archetype === 'luxury-jewelry' ? 'mx-auto' : ''}`}>
                 {config.subheading}
               </p>
               <span
-                className={`mt-4 inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold ${
-                  themeKey === 'grocery-food' ? 'bg-white text-slate-950' : 'text-white'
-                }`}
-                style={themeKey === 'grocery-food' ? undefined : { backgroundColor: navBarColor }}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-semibold"
+                style={{
+                  backgroundColor: isGradientHero
+                    ? '#FFFFFF'
+                    : isDarkHero
+                      ? accentColor
+                      : navBarColor,
+                  color: isGradientHero
+                    ? config.primary
+                    : isDarkHero
+                      ? '#111111'
+                      : '#FFFFFF',
+                }}
               >
                 {config.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
               </span>
@@ -244,53 +281,73 @@ export function StorefrontPreview({
         {config.showProducts ? (
           <section className="px-4 pt-6">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold tracking-tight text-slate-900">All products</h3>
-              <span className="text-[11px] text-slate-500">Catalog preview</span>
+              <h3 className="text-sm font-semibold tracking-tight">All products</h3>
+              <span className="text-[11px] opacity-60">Catalog preview</span>
             </div>
             {emptyProductsGrid}
           </section>
         ) : null}
 
         {config.showAbout ? (
-          <section className="mx-4 mt-6 rounded-xl border border-slate-200/80 bg-white p-5">
-            <h3 className="text-sm font-semibold text-slate-900">{config.aboutHeading}</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{config.aboutBody}</p>
+          <section
+            className="mx-4 mt-6 rounded-xl border border-black/10 p-5"
+            style={{ backgroundColor: surfaceColor }}
+          >
+            <h3 className="text-sm font-semibold">{config.aboutHeading}</h3>
+            <p className="mt-1.5 text-xs leading-relaxed opacity-75">{config.aboutBody}</p>
           </section>
         ) : null}
       </div>
 
       {/* Storefront Mobile Web-App Bottom Footer Bar */}
       {isMobileViewport ? (
-        <nav
-          aria-label="Storefront mobile footer navigation"
-          className="sticky bottom-0 z-20 grid grid-cols-5 border-t border-white/10 px-1 py-2 text-white"
-          style={{ backgroundColor: navBarColor }}
-        >
-          {[
-            { label: 'Store', icon: Home, active: true },
-            { label: 'Categories', icon: Grid2x2, active: false },
-            { label: 'Shop', icon: Store, active: false },
-            { label: 'About', icon: Info, active: false },
-            { label: 'Contact', icon: Mail, active: false },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.label}
-                className={`flex flex-col items-center gap-0.5 rounded-lg py-1 text-[10px] font-medium ${
-                  item.active ? 'bg-white/15 text-white' : 'text-white/75'
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{item.label}</span>
-              </div>
-            );
-          })}
-        </nav>
+        <div className={config.bottomNavStyle === 'floating-pill' || config.bottomNavStyle === 'circular-dark' ? 'sticky bottom-2 z-20 px-3' : 'sticky bottom-0 z-20'}>
+          <nav
+            aria-label="Storefront mobile footer navigation"
+            className={`grid grid-cols-5 px-1.5 py-2 text-white ${
+              config.bottomNavStyle === 'floating-pill' || config.bottomNavStyle === 'circular-dark'
+                ? 'rounded-full border border-white/15 shadow-lg'
+                : 'border-t border-white/10'
+            }`}
+            style={{ backgroundColor: navBarColor }}
+          >
+            {[
+              { label: 'Store', icon: Home, active: true },
+              { label: 'Categories', icon: Grid2x2, active: false },
+              { label: 'Shop', icon: Store, active: false },
+              { label: 'About', icon: Info, active: false },
+              { label: 'Contact', icon: Mail, active: false },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.label}
+                  className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-medium ${
+                    config.bottomNavStyle === 'circular-dark' ? 'rounded-full' : 'rounded-lg'
+                  }`}
+                  style={
+                    item.active
+                      ? {
+                          backgroundColor:
+                            config.bottomNavStyle === 'circular-dark'
+                              ? accentColor
+                              : 'rgba(255,255,255,0.18)',
+                          color: config.bottomNavStyle === 'circular-dark' ? '#111111' : '#FFFFFF',
+                        }
+                      : { color: 'rgba(255,255,255,0.75)' }
+                  }
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{item.label}</span>
+                </div>
+              );
+            })}
+          </nav>
+        </div>
       ) : (
         <footer
           className={`border-t px-4 py-4 text-center text-[11px] ${
-            isTech ? 'border-slate-800 bg-slate-950 text-slate-400' : 'border-slate-200 bg-white text-slate-500'
+            isTech ? 'border-slate-800 bg-slate-950 text-slate-400' : 'border-black/10 bg-white text-slate-500'
           }`}
         >
           © {new Date().getFullYear()} {config.storeName} · Powered by Bizstorerify

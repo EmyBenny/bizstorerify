@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -12,19 +12,31 @@ import {
   Palette,
   PauseCircle,
   Save,
+  Search,
   Smartphone,
   Upload,
 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ThemeRenderer } from "@/components/storefront/theme-renderer";
+import { ThemeThumbnail } from "@/components/storefront/theme-thumbnail";
 import {
   STOREFRONT_FONT_OPTIONS,
-  STOREFRONT_THEME_LIST,
-  STOREFRONT_THEMES,
   type StorefrontFontKey,
   type StorefrontThemeKey,
 } from "@/config/storefront-themes";
+import {
+  PREMADE_STOREFRONT_THEMES,
+  PREMADE_THEME_COUNT,
+  STOREFRONT_BOTTOM_NAV_OPTIONS,
+  STOREFRONT_BUTTON_STYLE_OPTIONS,
+  STOREFRONT_CARD_RADIUS_OPTIONS,
+  STOREFRONT_INDUSTRIES,
+  type PremadeThemePreset,
+  type StorefrontBottomNavStyle,
+  type StorefrontButtonStyle,
+  type StorefrontCardRadius,
+} from "@/config/storefront-theme-catalog";
 import {
   createPreviewLinkAction,
   publishStorefrontAction,
@@ -98,18 +110,65 @@ export function StorefrontBuilderClient({
   const [seoTitle, setSeoTitle] = useState(initialSeoTitle);
   const [seoDescription, setSeoDescription] = useState(initialSeoDescription);
   const [faviconPath, setFaviconPath] = useState<string | null>(initialFaviconPath);
+  const [themeSearch, setThemeSearch] = useState("");
+  const [selectedIndustry, setSelectedIndustry] = useState<string>("Featured");
+  const [showAllGallery, setShowAllGallery] = useState(true);
 
-  function selectTheme(nextKey: StorefrontThemeKey) {
-    const preset = STOREFRONT_THEMES[nextKey];
-    setThemeKey(nextKey);
+  const filteredThemes = useMemo(() => {
+    const q = themeSearch.trim().toLowerCase();
+    return PREMADE_STOREFRONT_THEMES.filter((preset) => {
+      if (selectedIndustry === "Featured" && !q) {
+        return Boolean(preset.featured);
+      }
+      if (
+        selectedIndustry !== "All" &&
+        selectedIndustry !== "Featured" &&
+        preset.industry !== selectedIndustry
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        preset.name.toLowerCase().includes(q) ||
+        preset.industry.toLowerCase().includes(q) ||
+        preset.tagline.toLowerCase().includes(q)
+      );
+    });
+  }, [selectedIndustry, themeSearch]);
+
+  function applyPremadeTheme(preset: PremadeThemePreset, applyStarterCopy = false) {
+    setThemeKey(preset.baseThemeKey);
     setDoc((prev) => ({
       ...prev,
+      presetId: preset.id,
+      archetype: preset.archetype,
+      cardRadius: preset.cardRadius,
+      buttonStyle: preset.buttonStyle,
+      bottomNavStyle: preset.bottomNavStyle,
       colors: {
-        primary: preset.defaultColors.primary,
-        secondary: preset.defaultColors.secondary,
-        background: preset.defaultColors.background,
+        primary: preset.colors.primary,
+        secondary: preset.colors.secondary,
+        background: preset.colors.background,
+        accent: preset.colors.accent,
+        surface: preset.colors.surface,
+        text: preset.colors.text,
       },
-      font: preset.defaultFont,
+      font: preset.font,
+      ...(applyStarterCopy
+        ? {
+            hero: {
+              ...prev.hero,
+              eyebrow: preset.defaultHero.eyebrow,
+              heading: preset.defaultHero.heading,
+              subheading: preset.defaultHero.subheading,
+              ctaLabel: preset.defaultHero.ctaLabel,
+            },
+            promoBanner: {
+              ...prev.promoBanner,
+              text: preset.defaultPromoText,
+            },
+          }
+        : {}),
     }));
   }
 
@@ -118,11 +177,19 @@ export function StorefrontBuilderClient({
     fd.set("tenantId", tenantId);
     fd.set("storeId", storeId);
     fd.set("themeKey", themeKey);
+    if (doc.presetId) fd.set("presetId", doc.presetId);
+    if (doc.archetype) fd.set("archetype", doc.archetype);
+    if (doc.cardRadius) fd.set("cardRadius", doc.cardRadius);
+    if (doc.buttonStyle) fd.set("buttonStyle", doc.buttonStyle);
+    if (doc.bottomNavStyle) fd.set("bottomNavStyle", doc.bottomNavStyle);
     fd.set("seoTitle", seoTitle);
     fd.set("seoDescription", seoDescription);
     fd.set("primaryColor", doc.colors.primary);
     fd.set("secondaryColor", doc.colors.secondary);
     fd.set("backgroundColor", doc.colors.background);
+    fd.set("accentColor", doc.colors.accent ?? "");
+    fd.set("surfaceColor", doc.colors.surface ?? "");
+    fd.set("textColor", doc.colors.text ?? "");
     fd.set("font", doc.font);
     if (doc.sections.showHero) fd.set("showHero", "on");
     if (doc.sections.showPromoBanner) fd.set("showPromoBanner", "on");
@@ -345,97 +412,136 @@ export function StorefrontBuilderClient({
           <div className="max-h-[720px] space-y-5 overflow-y-auto p-5">
             {activeTab === "theme" ? (
               <>
-                <div>
+                <div className="flex items-center justify-between">
                   <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    <Palette className="h-3.5 w-3.5" /> Storefront Themes
+                    <Palette className="h-3.5 w-3.5" /> {PREMADE_THEME_COUNT} Premade Themes
                   </h3>
-                  <div className="mt-3 grid grid-cols-1 gap-2.5">
-                    {STOREFRONT_THEME_LIST.map((preset) => {
-                      const active = themeKey === preset.key;
-                      return (
-                        <button
-                          key={preset.key}
-                          type="button"
-                          disabled={!canEdit}
-                          onClick={() => selectTheme(preset.key)}
-                          className={`flex items-start justify-between gap-3 rounded-lg border p-3 text-left transition-colors ${
-                            active
-                              ? "border-slate-900 bg-slate-50"
-                              : "border-slate-200 hover:border-slate-300"
-                          }`}
-                        >
-                          <div>
-                            <p className="text-sm font-semibold text-slate-900">{preset.name}</p>
-                            <p className="mt-0.5 text-xs text-slate-500">{preset.tagline}</p>
-                          </div>
-                          <div className="flex shrink-0 items-center gap-1">
-                            <span
-                              className="h-4 w-4 rounded-full border border-black/10"
-                              style={{ backgroundColor: preset.defaultColors.primary }}
-                            />
-                            {active ? <Check className="ml-1 h-4 w-4 text-slate-900" /> : null}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3 border-t border-slate-100 pt-4">
-                  <div>
-                    <label className={labelClass}>Primary</label>
-                    <input
-                      type="color"
-                      disabled={!canEdit}
-                      value={doc.colors.primary}
-                      onChange={(e) =>
-                        setDoc((p) => ({ ...p, colors: { ...p.colors, primary: e.target.value } }))
-                      }
-                      className="mt-1.5 h-9 w-full cursor-pointer rounded border border-slate-200 p-0.5"
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Secondary</label>
-                    <input
-                      type="color"
-                      disabled={!canEdit}
-                      value={doc.colors.secondary}
-                      onChange={(e) =>
-                        setDoc((p) => ({ ...p, colors: { ...p.colors, secondary: e.target.value } }))
-                      }
-                      className="mt-1.5 h-9 w-full cursor-pointer rounded border border-slate-200 p-0.5"
-                    />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Background</label>
-                    <input
-                      type="color"
-                      disabled={!canEdit}
-                      value={doc.colors.background}
-                      onChange={(e) =>
-                        setDoc((p) => ({ ...p, colors: { ...p.colors, background: e.target.value } }))
-                      }
-                      className="mt-1.5 h-9 w-full cursor-pointer rounded border border-slate-200 p-0.5"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className={labelClass}>Typography</label>
-                  <select
-                    disabled={!canEdit}
-                    value={doc.font}
-                    onChange={(e) =>
-                      setDoc((p) => ({ ...p, font: e.target.value as StorefrontFontKey }))
-                    }
-                    className={inputClass}
+                  <button
+                    type="button"
+                    onClick={() => setShowAllGallery((v) => !v)}
+                    className="text-xs font-medium text-slate-700 underline underline-offset-4 hover:text-slate-950"
                   >
-                    {STOREFRONT_FONT_OPTIONS.map((f) => (
-                      <option key={f.value} value={f.value}>
-                        {f.label}
-                      </option>
+                    {showAllGallery ? "Hide gallery" : "Browse gallery"}
+                  </button>
+                </div>
+
+                <div className="space-y-3 border-t border-slate-100 pt-4">
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                    Brand Colors
+                  </h4>
+                  <div className="grid grid-cols-3 gap-3">
+                    {(
+                      [
+                        ["primary", "Primary"],
+                        ["secondary", "Secondary"],
+                        ["accent", "Accent"],
+                        ["background", "Canvas"],
+                        ["surface", "Card"],
+                        ["text", "Text"],
+                      ] as const
+                    ).map(([colorKey, label]) => (
+                      <div key={colorKey}>
+                        <label className={labelClass}>{label}</label>
+                        <input
+                          type="color"
+                          disabled={!canEdit}
+                          value={
+                            doc.colors[colorKey] ??
+                            (colorKey === "surface"
+                              ? "#FFFFFF"
+                              : colorKey === "text"
+                                ? "#111827"
+                                : doc.colors.secondary)
+                          }
+                          onChange={(e) =>
+                            setDoc((p) => ({
+                              ...p,
+                              colors: { ...p.colors, [colorKey]: e.target.value },
+                            }))
+                          }
+                          className="mt-1.5 h-9 w-full cursor-pointer rounded border border-slate-200 p-0.5"
+                        />
+                      </div>
                     ))}
-                  </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+                  <div>
+                    <label className={labelClass}>Typography</label>
+                    <select
+                      disabled={!canEdit}
+                      value={doc.font}
+                      onChange={(e) =>
+                        setDoc((p) => ({ ...p, font: e.target.value as StorefrontFontKey }))
+                      }
+                      className={inputClass}
+                    >
+                      {STOREFRONT_FONT_OPTIONS.map((f) => (
+                        <option key={f.value} value={f.value}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Card corners</label>
+                    <select
+                      disabled={!canEdit}
+                      value={doc.cardRadius ?? "rounded"}
+                      onChange={(e) =>
+                        setDoc((p) => ({ ...p, cardRadius: e.target.value as StorefrontCardRadius }))
+                      }
+                      className={inputClass}
+                    >
+                      {STOREFRONT_CARD_RADIUS_OPTIONS.map((r) => (
+                        <option key={r} value={r}>
+                          {r.charAt(0).toUpperCase() + r.slice(1)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Button style</label>
+                    <select
+                      disabled={!canEdit}
+                      value={doc.buttonStyle ?? "pill"}
+                      onChange={(e) =>
+                        setDoc((p) => ({ ...p, buttonStyle: e.target.value as StorefrontButtonStyle }))
+                      }
+                      className={inputClass}
+                    >
+                      {STOREFRONT_BUTTON_STYLE_OPTIONS.map((b) => (
+                        <option key={b} value={b}>
+                          {b.charAt(0).toUpperCase() + b.slice(1)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelClass}>Mobile bottom bar</label>
+                    <select
+                      disabled={!canEdit}
+                      value={doc.bottomNavStyle ?? "solid-bar"}
+                      onChange={(e) =>
+                        setDoc((p) => ({
+                          ...p,
+                          bottomNavStyle: e.target.value as StorefrontBottomNavStyle,
+                        }))
+                      }
+                      className={inputClass}
+                    >
+                      {STOREFRONT_BOTTOM_NAV_OPTIONS.map((n) => (
+                        <option key={n} value={n}>
+                          {n === "floating-pill"
+                            ? "Floating pill"
+                            : n === "circular-dark"
+                              ? "Circular active"
+                              : "Solid bar"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 <div className="space-y-2.5 border-t border-slate-100 pt-4">
@@ -797,6 +903,126 @@ export function StorefrontBuilderClient({
           </div>
         </section>
       </div>
+
+      {/* Full Searchable 108-Theme Gallery */}
+      {showAllGallery ? (
+        <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">
+                Storefront Theme Library
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Choose from {PREMADE_THEME_COUNT} premade designs across {STOREFRONT_INDUSTRIES.length} business types, then customize colors, fonts, and copy above.
+              </p>
+            </div>
+            <div className="flex w-full max-w-xs items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+              <Search className="h-4 w-4 shrink-0 text-slate-400" />
+              <input
+                type="search"
+                value={themeSearch}
+                onChange={(e) => {
+                  setThemeSearch(e.target.value);
+                  if (e.target.value.trim() && selectedIndustry === "Featured") {
+                    setSelectedIndustry("All");
+                  }
+                }}
+                placeholder="Search themes or business type..."
+                className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {["Featured", "All", ...STOREFRONT_INDUSTRIES].map((ind) => {
+              const active = selectedIndustry === ind;
+              return (
+                <button
+                  key={ind}
+                  type="button"
+                  onClick={() => setSelectedIndustry(ind)}
+                  className={`whitespace-nowrap shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? "bg-slate-900 text-white"
+                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  }`}
+                >
+                  {ind === "All" ? `All (${PREMADE_THEME_COUNT})` : ind}
+                </button>
+              );
+            })}
+          </div>
+
+          {filteredThemes.length === 0 ? (
+            <p className="py-12 text-center text-sm text-slate-500">
+              No themes matched your search. Try another keyword or choose All.
+            </p>
+          ) : (
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {filteredThemes.map((preset) => {
+                const isActive = doc.presetId === preset.id;
+                return (
+                  <div
+                    key={preset.id}
+                    className={`flex flex-col overflow-hidden rounded-xl border transition-colors ${
+                      isActive
+                        ? "border-slate-900 ring-1 ring-slate-900"
+                        : "border-slate-200 hover:border-slate-400"
+                    }`}
+                  >
+                    <ThemeThumbnail preset={preset} />
+                    <div className="flex flex-1 flex-col p-3.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900">
+                            {preset.name}
+                          </p>
+                          <p className="text-xs text-slate-500">{preset.industry}</p>
+                        </div>
+                        <div className="flex shrink-0 items-center -space-x-1">
+                          <span
+                            className="h-4 w-4 rounded-full border border-white"
+                            style={{ backgroundColor: preset.colors.primary }}
+                          />
+                          <span
+                            className="h-4 w-4 rounded-full border border-white"
+                            style={{ backgroundColor: preset.colors.accent }}
+                          />
+                        </div>
+                      </div>
+                      <p className="mt-2 line-clamp-2 text-xs text-slate-600">{preset.tagline}</p>
+                      <div className="mt-auto flex items-center gap-2 pt-3">
+                        <button
+                          type="button"
+                          disabled={!canEdit}
+                          onClick={() => applyPremadeTheme(preset, false)}
+                          className={`inline-flex flex-1 items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                            isActive
+                              ? "bg-slate-900 text-white"
+                              : "border border-slate-200 bg-white text-slate-900 hover:bg-slate-50"
+                          }`}
+                        >
+                          {isActive ? <Check className="h-3.5 w-3.5" /> : null}
+                          {isActive ? "Active" : "Apply style"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!canEdit}
+                          onClick={() => applyPremadeTheme(preset, true)}
+                          className="whitespace-nowrap shrink-0 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                          title="Apply theme colors, layout, and starter headline"
+                        >
+                          + Copy
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

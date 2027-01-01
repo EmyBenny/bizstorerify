@@ -51,11 +51,19 @@ export async function saveStorefrontDraftAction(
     tenantId: formData.get("tenantId"),
     storeId: formData.get("storeId"),
     themeKey: formData.get("themeKey"),
+    presetId: formData.get("presetId") ?? "",
+    archetype: formData.get("archetype") || undefined,
+    cardRadius: formData.get("cardRadius") || undefined,
+    buttonStyle: formData.get("buttonStyle") || undefined,
+    bottomNavStyle: formData.get("bottomNavStyle") || undefined,
     seoTitle: formData.get("seoTitle") ?? "",
     seoDescription: formData.get("seoDescription") ?? "",
     primaryColor: formData.get("primaryColor"),
     secondaryColor: formData.get("secondaryColor"),
     backgroundColor: formData.get("backgroundColor"),
+    accentColor: formData.get("accentColor") ?? "",
+    surfaceColor: formData.get("surfaceColor") ?? "",
+    textColor: formData.get("textColor") ?? "",
     font: formData.get("font"),
     showHero: formData.get("showHero") === "on",
     showPromoBanner: formData.get("showPromoBanner") === "on",
@@ -108,10 +116,18 @@ export async function saveStorefrontDraftAction(
     (existing?.draft_config as Partial<StorefrontDocument> | null)?.hero?.imagePath ?? null;
 
   const draftDoc: StorefrontDocument = {
+    ...(parsed.data.presetId ? { presetId: parsed.data.presetId } : {}),
+    ...(parsed.data.archetype ? { archetype: parsed.data.archetype } : {}),
+    ...(parsed.data.cardRadius ? { cardRadius: parsed.data.cardRadius } : {}),
+    ...(parsed.data.buttonStyle ? { buttonStyle: parsed.data.buttonStyle } : {}),
+    ...(parsed.data.bottomNavStyle ? { bottomNavStyle: parsed.data.bottomNavStyle } : {}),
     colors: {
       primary: parsed.data.primaryColor,
       secondary: parsed.data.secondaryColor,
       background: parsed.data.backgroundColor,
+      ...(parsed.data.accentColor ? { accent: parsed.data.accentColor } : {}),
+      ...(parsed.data.surfaceColor ? { surface: parsed.data.surfaceColor } : {}),
+      ...(parsed.data.textColor ? { text: parsed.data.textColor } : {}),
     },
     font: parsed.data.font as StorefrontDocument["font"],
     sections: {

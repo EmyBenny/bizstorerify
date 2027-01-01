@@ -70,7 +70,10 @@ export function StorefrontShell({
   const fontFamily = getThemeFontFamily(doc.font);
   const logoUrl = logoPath ? getPublicLogoUrl(logoPath) : null;
   const isTech = themeKey === "electronics-store";
-  const footerNavBg = isTech ? "#0F172A" : doc.colors.primary;
+  const textColor = doc.colors.text ?? preset.defaultColors.text;
+  const accentColor = doc.colors.accent ?? doc.colors.secondary;
+  const footerNavBg = isTech && doc.archetype !== "split-sneakers" ? "#0F172A" : doc.colors.primary;
+  const bottomNavStyle = doc.bottomNavStyle ?? "solid-bar";
 
   const navItems = [
     { label: "Home", href: buildStorefrontHref(basePath, "/", previewToken) },
@@ -115,7 +118,7 @@ export function StorefrontShell({
       className={isBuilderPreview ? "flex min-h-[600px] flex-col" : "flex min-h-screen flex-col"}
       style={{
         backgroundColor: doc.colors.background,
-        color: preset.defaultColors.text,
+        color: textColor,
         fontFamily,
       }}
     >
@@ -378,7 +381,13 @@ export function StorefrontShell({
       {!isBuilderPreview ? (
         <nav
           aria-label="Storefront mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/10 px-1 py-2 text-white md:hidden"
+          className={`fixed z-40 grid grid-cols-5 px-1.5 py-2 text-white md:hidden ${
+            bottomNavStyle === "floating-pill"
+              ? "inset-x-4 bottom-3 rounded-full border border-white/15 shadow-lg"
+              : bottomNavStyle === "circular-dark"
+                ? "inset-x-5 bottom-3 rounded-full border border-white/15 shadow-lg"
+                : "inset-x-0 bottom-0 border-t border-white/10"
+          }`}
           style={{ backgroundColor: footerNavBg }}
         >
           {mobileNavItems.map((item) => {
@@ -392,9 +401,18 @@ export function StorefrontShell({
               <Link
                 key={item.label}
                 href={href}
-                className={`flex flex-col items-center gap-0.5 rounded-xl py-1 text-[10px] font-medium transition-colors ${
-                  active ? "bg-white/15 text-white" : "text-white/75 hover:text-white"
-                }`}
+                className={`flex flex-col items-center gap-0.5 py-1 text-[10px] font-medium transition-colors ${
+                  bottomNavStyle === "circular-dark" ? "rounded-full" : "rounded-xl"
+                } ${active ? "text-white" : "text-white/75 hover:text-white"}`}
+                style={
+                  active
+                    ? {
+                        backgroundColor:
+                          bottomNavStyle === "circular-dark" ? accentColor : "rgba(255,255,255,0.18)",
+                        color: bottomNavStyle === "circular-dark" ? "#111111" : "#FFFFFF",
+                      }
+                    : undefined
+                }
               >
                 <Icon className="h-4 w-4" />
                 <span>{item.label}</span>

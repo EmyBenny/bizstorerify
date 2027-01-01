@@ -72,4 +72,44 @@ describe("storefront themes & draft schema", () => {
     expect(storefrontDraftSchema.safeParse({ ...base, instagram: "javascript:alert(1)" }).success).toBe(false);
     expect(storefrontDraftSchema.safeParse({ ...base, primaryColor: "red" }).success).toBe(false);
   });
+
+  it("provides 108 unique premade themes mapped to valid DB base theme keys", async () => {
+    const {
+      PREMADE_STOREFRONT_THEMES,
+      PREMADE_THEME_COUNT,
+      STOREFRONT_INDUSTRIES,
+      STOREFRONT_LAYOUT_ARCHETYPES,
+    } = await import("@/config/storefront-theme-catalog");
+
+    expect(PREMADE_THEME_COUNT).toBeGreaterThanOrEqual(100);
+    expect(PREMADE_STOREFRONT_THEMES).toHaveLength(PREMADE_THEME_COUNT);
+
+    const ids = new Set(PREMADE_STOREFRONT_THEMES.map((t) => t.id));
+    expect(ids.size).toBe(PREMADE_THEME_COUNT);
+
+    const industries = new Set(PREMADE_STOREFRONT_THEMES.map((t) => t.industry));
+    expect(industries.size).toBe(STOREFRONT_INDUSTRIES.length);
+
+    const archetypes = new Set(PREMADE_STOREFRONT_THEMES.map((t) => t.archetype));
+    expect(archetypes.size).toBe(STOREFRONT_LAYOUT_ARCHETYPES.length);
+
+    const hexRegex = /^#[0-9a-fA-F]{6}$/;
+    for (const preset of PREMADE_STOREFRONT_THEMES) {
+      expect(isStorefrontThemeKey(preset.baseThemeKey)).toBe(true);
+      expect(preset.colors.primary).toMatch(hexRegex);
+      expect(preset.colors.secondary).toMatch(hexRegex);
+      expect(preset.colors.accent).toMatch(hexRegex);
+      expect(preset.colors.background).toMatch(hexRegex);
+      expect(preset.colors.surface).toMatch(hexRegex);
+      expect(preset.colors.text).toMatch(hexRegex);
+    }
+
+    const merged = mergeStorefrontDocument(
+      "fashion-boutique",
+      { presetId: "creova-violet-studio" },
+      "Creator Hub",
+    );
+    expect(merged.archetype).toBe("creator-violet");
+    expect(merged.colors.primary).toBe("#5B3FF6");
+  });
 });

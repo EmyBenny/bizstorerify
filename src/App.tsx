@@ -32,11 +32,17 @@ import {
 } from 'lucide-react';
 import {
   FONT_OPTIONS,
-  THEME_LIST,
   THEME_PRESETS,
   type FontKey,
   type ThemeKey,
 } from './previewData';
+import {
+  PREMADE_STOREFRONT_THEMES,
+  PREMADE_THEME_COUNT,
+  STOREFRONT_INDUSTRIES,
+  type PremadeThemePreset,
+} from '../bizstorerify/src/config/storefront-theme-catalog';
+import { ThemeThumbnail } from '../bizstorerify/src/components/storefront/theme-thumbnail';
 import { StorefrontPreview, type PreviewConfig } from './StorefrontPreview';
 
 type HubTab = 'home' | 'dashboard' | 'store' | 'account' | 'storefront' | 'superadmin';
@@ -179,6 +185,11 @@ export default function App() {
 
   // Storefront theme customizer state
   const [themeKey, setThemeKey] = useState<ThemeKey>('modern-minimal');
+  const [selectedPresetId, setSelectedPresetId] = useState<string>(
+    PREMADE_STOREFRONT_THEMES[0]?.id ?? 'sand-espresso-atelier',
+  );
+  const [themeSearch, setThemeSearch] = useState('');
+  const [themeIndustry, setThemeIndustry] = useState<string>('Featured');
   const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop');
   const initialPreset = THEME_PRESETS['modern-minimal'];
   const [config, setConfig] = useState<PreviewConfig>({
@@ -186,6 +197,11 @@ export default function App() {
     primary: '#062B16',
     secondary: '#237B14',
     background: '#F6F8F5',
+    accent: '#B8F22C',
+    surface: '#FFFFFF',
+    text: '#0A2214',
+    archetype: 'service-booking',
+    bottomNavStyle: 'floating-pill',
     font: initialPreset.defaultFont,
     eyebrow: initialPreset.defaultHero.eyebrow,
     heading: initialPreset.defaultHero.heading,
@@ -216,19 +232,41 @@ export default function App() {
     });
   }, [userSearch, userFilter]);
 
-  function selectTheme(next: ThemeKey) {
-    const preset = THEME_PRESETS[next];
-    setThemeKey(next);
+  const filteredGalleryThemes = useMemo(() => {
+    const q = themeSearch.trim().toLowerCase();
+    return PREMADE_STOREFRONT_THEMES.filter((preset) => {
+      if (themeIndustry === 'Featured' && !q) return Boolean(preset.featured);
+      if (themeIndustry !== 'All' && themeIndustry !== 'Featured' && preset.industry !== themeIndustry) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        preset.name.toLowerCase().includes(q) ||
+        preset.industry.toLowerCase().includes(q) ||
+        preset.tagline.toLowerCase().includes(q)
+      );
+    });
+  }, [themeIndustry, themeSearch]);
+
+  function applyPremadeTheme(preset: PremadeThemePreset) {
+    setSelectedPresetId(preset.id);
+    setThemeKey(preset.baseThemeKey);
     setConfig((prev) => ({
       ...prev,
-      primary: preset.defaultColors.primary,
-      secondary: preset.defaultColors.secondary,
-      background: preset.defaultColors.background,
-      font: preset.defaultFont,
+      primary: preset.colors.primary,
+      secondary: preset.colors.secondary,
+      background: preset.colors.background,
+      accent: preset.colors.accent,
+      surface: preset.colors.surface,
+      text: preset.colors.text,
+      archetype: preset.archetype,
+      bottomNavStyle: preset.bottomNavStyle,
+      font: preset.font,
       eyebrow: preset.defaultHero.eyebrow,
       heading: preset.defaultHero.heading,
       subheading: preset.defaultHero.subheading,
       ctaLabel: preset.defaultHero.ctaLabel,
+      promoText: preset.defaultPromoText,
     }));
   }
 
@@ -682,59 +720,158 @@ export default function App() {
 
           {/* STOREFRONT THEMES */}
           {tab === 'storefront' ? (
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-              <aside className="space-y-4 rounded-2xl border border-[#DCE6DA] bg-white p-5 xl:col-span-4">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[#4D695A]">Storefront Themes (6)</h2>
-                <div className="space-y-2">
-                  {THEME_LIST.map((preset) => {
-                    const active = preset.key === themeKey;
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+                <aside className="space-y-4 rounded-2xl border border-[#DCE6DA] bg-white p-5 xl:col-span-4">
+                  <div>
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-[#4D695A]">
+                      Customize Theme ({PREMADE_THEME_COUNT} available)
+                    </h2>
+                    <p className="mt-1 text-sm font-bold text-[#072415]">
+                      {PREMADE_STOREFRONT_THEMES.find((p) => p.id === selectedPresetId)?.name ??
+                        THEME_PRESETS[themeKey].name}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {(
+                      [
+                        ['primary', 'Primary'],
+                        ['secondary', 'Secondary'],
+                        ['accent', 'Accent'],
+                        ['background', 'Canvas'],
+                        ['surface', 'Card'],
+                        ['text', 'Text'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <label key={key} className="block text-[11px] font-semibold text-[#183826]">
+                        {label}
+                        <input
+                          type="color"
+                          value={config[key] ?? (key === 'surface' ? '#FFFFFF' : key === 'text' ? '#111827' : config.secondary)}
+                          onChange={(e) => setConfig((p) => ({ ...p, [key]: e.target.value }))}
+                          className="mt-1 h-8 w-full cursor-pointer rounded border border-[#CFDCCF] p-0.5"
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  <label className="block text-xs font-semibold text-[#183826]">
+                    Typography
+                    <select
+                      value={config.font}
+                      onChange={(e) => setConfig((p) => ({ ...p, font: e.target.value as FontKey }))}
+                      className="mt-1 h-10 w-full rounded-xl border border-[#CFDCCF] px-3 text-sm"
+                    >
+                      {FONT_OPTIONS.map((f) => (
+                        <option key={f.value} value={f.value}>{f.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block text-xs font-semibold text-[#183826]">
+                    Hero Headline
+                    <input
+                      value={config.heading}
+                      onChange={(e) => setConfig((p) => ({ ...p, heading: e.target.value }))}
+                      className="mt-1 h-10 w-full rounded-xl border border-[#CFDCCF] px-3 text-sm"
+                    />
+                  </label>
+                  <label className="block text-xs font-semibold text-[#183826]">
+                    Promo Banner
+                    <input
+                      value={config.promoText}
+                      onChange={(e) => setConfig((p) => ({ ...p, promoText: e.target.value }))}
+                      className="mt-1 h-10 w-full rounded-xl border border-[#CFDCCF] px-3 text-sm"
+                    />
+                  </label>
+                </aside>
+                <section className="overflow-hidden rounded-2xl border border-[#DCE6DA] bg-[#E8EFE7] xl:col-span-8">
+                  <div className="flex items-center justify-between border-b border-[#DCE6DA] bg-white px-4 py-2.5">
+                    <span className="text-xs font-medium text-[#4D695A]">
+                      {PREMADE_STOREFRONT_THEMES.find((p) => p.id === selectedPresetId)?.name ??
+                        THEME_PRESETS[themeKey].name}
+                    </span>
+                    <div className="flex gap-1 rounded-full border border-[#DCE6DA] p-0.5">
+                      <button type="button" onClick={() => setViewport('desktop')} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${viewport === 'desktop' ? 'bg-[#062B16] text-[#B8F22C]' : ''}`}>
+                        <Monitor className="h-3.5 w-3.5" /> Desktop
+                      </button>
+                      <button type="button" onClick={() => setViewport('mobile')} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${viewport === 'mobile' ? 'bg-[#062B16] text-[#B8F22C]' : ''}`}>
+                        <Smartphone className="h-3.5 w-3.5" /> Mobile
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex justify-center p-4 sm:p-6">
+                    <div className={`w-full overflow-hidden bg-white shadow-md ${viewport === 'mobile' ? 'max-w-[380px] rounded-[28px] border-[6px] border-[#031B0E]' : 'rounded-2xl border border-[#CBD8CA]'}`}>
+                      <StorefrontPreview themeKey={themeKey} config={config} isMobileViewport={viewport === 'mobile'} />
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <section className="rounded-2xl border border-[#DCE6DA] bg-white p-5 sm:p-6">
+                <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6EEE5] pb-4">
+                  <div>
+                    <h3 className="text-lg font-extrabold text-[#072415]">
+                      {PREMADE_THEME_COUNT} Premade Storefront Themes
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[#4D695A]">
+                      Browse designs across {STOREFRONT_INDUSTRIES.length} business types. Click any theme to preview and customize instantly.
+                    </p>
+                  </div>
+                  <div className="flex w-full max-w-xs items-center gap-2 rounded-xl border border-[#CFDCCF] bg-[#FAFDF9] px-3 py-2">
+                    <Search className="h-4 w-4 shrink-0 text-[#6F897A]" />
+                    <input
+                      type="search"
+                      value={themeSearch}
+                      onChange={(e) => {
+                        setThemeSearch(e.target.value);
+                        if (e.target.value.trim() && themeIndustry === 'Featured') {
+                          setThemeIndustry('All');
+                        }
+                      }}
+                      placeholder="Search themes or business type..."
+                      className="w-full bg-transparent text-xs focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {['Featured', 'All', ...STOREFRONT_INDUSTRIES].map((ind) => {
+                    const active = themeIndustry === ind;
                     return (
                       <button
-                        key={preset.key}
+                        key={ind}
                         type="button"
-                        onClick={() => selectTheme(preset.key)}
-                        className={`flex w-full items-start justify-between rounded-xl border p-3 text-left ${
-                          active ? 'border-[#062B16] bg-[#EFF8ED]' : 'border-[#E6EEE5]'
+                        onClick={() => setThemeIndustry(ind)}
+                        className={`whitespace-nowrap shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                          active ? 'bg-[#062B16] text-[#B8F22C]' : 'bg-[#F2F6F1] text-[#355342] hover:bg-[#E4ECE2]'
                         }`}
                       >
-                        <div>
-                          <p className="text-sm font-bold text-[#072415]">{preset.name}</p>
-                          <p className="text-xs text-[#5A7566]">{preset.tagline}</p>
-                        </div>
-                        <span className="h-4 w-4 shrink-0 rounded-full" style={{ backgroundColor: preset.defaultColors.primary }} />
+                        {ind === 'All' ? `All (${PREMADE_THEME_COUNT})` : ind}
                       </button>
                     );
                   })}
                 </div>
-                <label className="block text-xs font-semibold text-[#183826]">
-                  Typography
-                  <select
-                    value={config.font}
-                    onChange={(e) => setConfig((p) => ({ ...p, font: e.target.value as FontKey }))}
-                    className="mt-1 h-10 w-full rounded-xl border border-[#CFDCCF] px-3 text-sm"
-                  >
-                    {FONT_OPTIONS.map((f) => (
-                      <option key={f.value} value={f.value}>{f.label}</option>
-                    ))}
-                  </select>
-                </label>
-              </aside>
-              <section className="overflow-hidden rounded-2xl border border-[#DCE6DA] bg-[#E8EFE7] xl:col-span-8">
-                <div className="flex items-center justify-between border-b border-[#DCE6DA] bg-white px-4 py-2.5">
-                  <span className="text-xs font-medium text-[#4D695A]">{THEME_PRESETS[themeKey].name}</span>
-                  <div className="flex gap-1 rounded-full border border-[#DCE6DA] p-0.5">
-                    <button type="button" onClick={() => setViewport('desktop')} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${viewport === 'desktop' ? 'bg-[#062B16] text-[#B8F22C]' : ''}`}>
-                      <Monitor className="h-3.5 w-3.5" /> Desktop
-                    </button>
-                    <button type="button" onClick={() => setViewport('mobile')} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${viewport === 'mobile' ? 'bg-[#062B16] text-[#B8F22C]' : ''}`}>
-                      <Smartphone className="h-3.5 w-3.5" /> Mobile
-                    </button>
-                  </div>
-                </div>
-                <div className="flex justify-center p-4 sm:p-6">
-                  <div className={`w-full overflow-hidden bg-white shadow-md ${viewport === 'mobile' ? 'max-w-[380px] rounded-[28px] border-[6px] border-[#031B0E]' : 'rounded-2xl border border-[#CBD8CA]'}`}>
-                    <StorefrontPreview themeKey={themeKey} config={config} isMobileViewport={viewport === 'mobile'} />
-                  </div>
+                <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {filteredGalleryThemes.map((preset) => {
+                    const active = preset.id === selectedPresetId;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => applyPremadeTheme(preset)}
+                        className={`flex flex-col overflow-hidden rounded-xl border text-left transition-colors ${
+                          active ? 'border-[#062B16] ring-1 ring-[#062B16]' : 'border-[#DCE6DA] hover:border-[#7B9E87]'
+                        }`}
+                      >
+                        <ThemeThumbnail preset={preset} />
+                        <div className="p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-sm font-bold text-[#072415]">{preset.name}</p>
+                            <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/10" style={{ backgroundColor: preset.colors.primary }} />
+                          </div>
+                          <p className="text-[11px] text-[#5A7566]">{preset.industry}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
             </div>
