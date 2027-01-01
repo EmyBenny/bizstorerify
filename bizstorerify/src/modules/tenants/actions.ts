@@ -121,7 +121,11 @@ export async function createStoreAction(
   });
 
   if (error) {
-    if (error.code === "23505") {
+    const code = (error.code ?? "").toUpperCase();
+    const rawMsg = (error.message ?? "").trim();
+    const msgLower = rawMsg.toLowerCase();
+
+    if (code === "23505") {
       return {
         ok: false,
         message: "That store address is already taken. Try a different subdomain.",
@@ -130,22 +134,83 @@ export async function createStoreAction(
         },
       };
     }
-    if (error.code === "42501") {
-      return {
-        ok: false,
-        message: "Verify your email address before creating a store.",
-      };
-    }
-    if (error.code === "22023") {
+    if (code === "42501") {
+      if (msgLower.includes("authentication required")) {
+        return {
+          ok: false,
+          message: "Your session expired. Please sign in again before creating a store.",
+        };
+      }
+      if (msgLower.includes("verify your email")) {
+        return {
+          ok: false,
+          message:
+            "Please verify your email address before creating a store. Use the resend link above if you need a new email.",
+        };
+      }
+      console.error("[createStoreAction] Permission error", { code, message: rawMsg });
       return {
         ok: false,
         message:
-          "Please check your store details. The subdomain may be reserved or your account may have reached its store limit.",
+          "Your account does not currently have permission to create a store. Please sign out, sign back in, and try again.",
       };
     }
+    if (code === "22023") {
+      if (msgLower.includes("reserved") || msgLower.includes("subdomain")) {
+        return {
+          ok: false,
+          message: rawMsg || "That store address cannot be used. Please choose another subdomain.",
+          fieldErrors: {
+            subdomain: [rawMsg || "Choose a different subdomain."],
+          },
+        };
+      }
+      if (msgLower.includes("maximum number")) {
+        return {
+          ok: false,
+          message:
+            "Your account has reached the maximum number of active stores. Manage your existing stores from the dashboard.",
+        };
+      }
+      return {
+        ok: false,
+        message: rawMsg || "Please check your store details and try again.",
+      };
+    }
+
+    console.error("[createStoreAction] RPC failed", {
+      code,
+      message: rawMsg,
+      details: error.details ?? null,
+      hint: error.hint ?? null,
+    });
+
+    if (msgLower.includes("canonical root domain")) {
+      return {
+        ok: false,
+        message:
+          "Store domain setup is incomplete on the server (missing canonical_root_domain in platform_settings). Run the Supabase seed script and try again.",
+      };
+    }
+    if (msgLower.includes("free subscription plan")) {
+      return {
+        ok: false,
+        message:
+          "The default Free plan is missing in the database. Run the Supabase seed script and try again.",
+      };
+    }
+    if (msgLower.includes("could not find the function") || code === "PGRST202" || code === "42883") {
+      return {
+        ok: false,
+        message:
+          "Store creation is not initialized in the database yet. Run the Bizstorerify Supabase migrations and seed script, then try again.",
+      };
+    }
+
     return {
       ok: false,
-      message: "Could not create your store right now. Please try again.",
+      message:
+        "Could not create your store right now. Please double-check your details and try again.",
     };
   }
 
@@ -155,7 +220,8 @@ export async function createStoreAction(
   }
 
   revalidatePath("/dashboard", "layout");
-  redirect("/dashboard");
+  revalidatePath("/onboarding");
+  redirect("/dashboard?created=1");
 }
 
 export async function switchTenantAction(formData: FormData): Promise<ActionResult> {
@@ -219,7 +285,7 @@ export async function updateBusinessSettingsAction(
     countryCode: formData.get("countryCode") ?? "NG",
     currency: formData.get("currency") ?? "NGN",
     timezone: formData.get("timezone") ?? "Africa/Lagos",
-    orderPrefix: formData.get("orderPrefix") ?? "SP",
+    orderPrefix: formData.get("orderPrefix") ?? "BZ",
     lowStockThreshold: formData.get("lowStockThreshold") ?? 5,
     taxInclusivePricing: formData.get("taxInclusivePricing") === "on",
     customerNotesEnabled: formData.get("customerNotesEnabled") === "on",

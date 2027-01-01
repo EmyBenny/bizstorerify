@@ -27,8 +27,13 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
 import { getTenantMemberCount, getTenantRecentAuditLogs } from "@/modules/tenants/service";
 
-export default async function DashboardOverviewPage() {
-  const context = await requireAuthenticatedUser();
+export default async function DashboardOverviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ created?: string }>;
+}) {
+  const [context, params] = await Promise.all([requireAuthenticatedUser(), searchParams]);
+  const justCreated = params.created === "1";
   const displayName = context.profile?.full_name || context.email;
   const activeTenant = context.activeTenant;
 
@@ -184,6 +189,53 @@ export default async function DashboardOverviewPage() {
           </Link>
         </div>
       </div>
+
+      {justCreated ? (
+        <section className="rounded-2xl bg-[#062B16] p-6 text-white">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-xl">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B8F22C]">
+                <CheckCircle2 className="h-4 w-4" />
+                Store created successfully
+              </p>
+              <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight text-white">
+                {activeTenant.store_name ?? activeTenant.business_name} is ready to set up
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-[#CDE2D4]">
+                Your free storefront address{" "}
+                <span className="font-mono text-white">
+                  {activeTenant.primary_hostname ?? activeTenant.subdomain ?? ""}
+                </span>{" "}
+                is reserved. Customize your theme, add your first product, and publish whenever
+                you are ready for customers.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link
+                href="/dashboard/products/new"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#B8F22C] px-4 text-xs font-bold text-[#031B0E] transition-colors hover:bg-[#A7E31B]"
+              >
+                Add first product
+              </Link>
+              <Link
+                href="/dashboard/storefront"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/10 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+              >
+                Customize storefront
+              </Link>
+              {previewPath ? (
+                <Link
+                  href={previewPath}
+                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+                >
+                  Preview store
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+              ) : null}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Workspace Summary Metrics */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

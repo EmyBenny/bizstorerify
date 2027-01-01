@@ -42,8 +42,11 @@ export async function loadStorefrontForRequest(
   }
 
   let bundle = await getStorefrontBundle(decodedKey, null);
-  if (!bundle) {
-    bundle = await getAuthenticatedMemberPreviewBundle(decodedKey);
+  if (!bundle || bundle.availability !== "live") {
+    const memberPreview = await getAuthenticatedMemberPreviewBundle(decodedKey);
+    if (memberPreview) {
+      bundle = memberPreview;
+    }
   }
 
   if (!bundle) {
