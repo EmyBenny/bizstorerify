@@ -355,19 +355,24 @@ export function OnboardingForm({ rootDomain, defaultEmail, emailVerified }: Onbo
         </div>
       </section>
 
-      <div className="flex flex-col gap-3 border-t border-[#EDF3EC] pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-[#5A7566]">
-          {emailVerified
-            ? "Starts on the Free plan — no card required."
-            : "Verify your email using the banner above before creating your store."}
-        </p>
-        <Button
-          type="submit"
-          disabled={pending || !emailVerified || showSubWarning}
-          className="w-full sm:w-auto sm:min-w-[220px]"
-        >
-          {pending ? "Creating your store..." : "Create business & store"}
-        </Button>
+      <div className="space-y-4 border-t border-[#EDF3EC] pt-6">
+        {state?.message ? (
+          <Alert tone={state.ok ? "success" : "error"}>{state.message}</Alert>
+        ) : null}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-[#5A7566]">
+            {emailVerified
+              ? "Starts on the Free plan — no card required."
+              : "Verify your email using the banner above before creating your store."}
+          </p>
+          <Button
+            type="submit"
+            disabled={pending || !emailVerified || showSubWarning}
+            className="w-full sm:w-auto sm:min-w-[220px]"
+          >
+            {pending ? "Creating your store..." : "Create business & store"}
+          </Button>
+        </div>
       </div>
     </form>
   );

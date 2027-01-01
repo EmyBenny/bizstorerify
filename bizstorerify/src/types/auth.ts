@@ -9,6 +9,7 @@ export interface AuthenticatedContext {
   profile: UserProfile | null;
   memberships: TenantSummary[];
   activeTenant: TenantSummary | null;
+  membershipsError?: string | null;
   unreadNotificationsCount: number;
   platformAdmin: {
     role: PlatformAdminRole;

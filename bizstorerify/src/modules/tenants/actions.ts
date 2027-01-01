@@ -215,9 +215,16 @@ export async function createStoreAction(
   }
 
   const created = Array.isArray(data) ? data[0] : data;
-  if (created?.tenant_id) {
-    await writeActiveTenantCookie(String(created.tenant_id));
+  if (!created?.tenant_id) {
+    console.error("[createStoreAction] RPC returned no tenant_id", { data });
+    return {
+      ok: false,
+      message:
+        "Store creation did not return a store record. Please try again or contact support.",
+    };
   }
+
+  await writeActiveTenantCookie(String(created.tenant_id));
 
   revalidatePath("/dashboard", "layout");
   revalidatePath("/onboarding");

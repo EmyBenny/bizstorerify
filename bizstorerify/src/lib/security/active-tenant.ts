@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { getSessionCookieOptions } from "@/lib/security/cookie-options";
 import type { TenantSummary } from "@/types/database";
 
 export const ACTIVE_TENANT_COOKIE = "bizstorerify_active_tenant";
@@ -36,12 +37,12 @@ export async function writeActiveTenantCookie(tenantId: string): Promise<void> {
   if (!UUID_REGEX.test(tenantId)) {
     throw new Error("Invalid tenant identifier for active workspace cookie.");
   }
-  const store = await cookies();
+  const [store, baseCookieOptions] = await Promise.all([
+    cookies(),
+    getSessionCookieOptions(),
+  ]);
   store.set(ACTIVE_TENANT_COOKIE, tenantId, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
+    ...baseCookieOptions,
     maxAge: 60 * 60 * 24 * 30,
   });
 }

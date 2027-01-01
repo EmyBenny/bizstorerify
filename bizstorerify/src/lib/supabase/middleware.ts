@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnv, isSupabaseConfigured } from "@/config/env";
+import { resolveCookieOptionsFromHeaders } from "@/lib/security/cookie-options";
 
 /**
  * Refreshes the user's Supabase Auth session in middleware using host-only cookies.
@@ -17,6 +18,7 @@ export async function refreshSupabaseSession(request: NextRequest, requestHeader
     return { response, user: null, supabase: null };
   }
 
+  const baseCookieOptions = resolveCookieOptionsFromHeaders(request.headers);
   const env = getPublicEnv();
   const supabase = createServerClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
@@ -38,10 +40,7 @@ export async function refreshSupabaseSession(request: NextRequest, requestHeader
           cookiesToSet.forEach(({ name, value, options }) => {
             response.cookies.set(name, value, {
               ...options,
-              httpOnly: true,
-              sameSite: "lax",
-              secure: process.env.NODE_ENV === "production",
-              path: "/",
+              ...baseCookieOptions,
             });
           });
         },

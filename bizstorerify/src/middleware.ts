@@ -228,12 +228,16 @@ export async function middleware(request: NextRequest) {
   // 4. Refresh Supabase Auth session & obtain server-verified user.
   const { response, user } = await refreshSupabaseSession(request, requestHeaders);
 
+  const isServerAction = request.method === "POST" && request.headers.has("next-action");
+
   // 5. Enforce authentication on protected merchant routes.
+  // Never issue an HTML 307 redirect for a Server Action POST — actions enforce
+  // auth server-side and must return a valid RSC/x-action-redirect response.
   const isDashboardRoute = PROTECTED_DASHBOARD_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 
-  if (isDashboardRoute && !user) {
+  if (isDashboardRoute && !user && !isServerAction) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = `?next=${encodeURIComponent(`${pathname}${search}`)}`;
@@ -241,7 +245,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // 6. Enforce authentication on admin routes (role + MFA aal2 verified server-side).
-  if (isAdminPath(pathname) && !user) {
+  if (isAdminPath(pathname) && !user && !isServerAction) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = `?next=${encodeURIComponent(`${pathname}${search}`)}`;
@@ -250,7 +254,7 @@ export async function middleware(request: NextRequest) {
 
   // 7. Redirect signed-in users away from auth entry pages.
   const isAuthEntry = AUTH_ENTRY_PATHS.some((p) => pathname === p);
-  if (isAuthEntry && user) {
+  if (isAuthEntry && user && !isServerAction) {
     const targetUrl = request.nextUrl.clone();
     targetUrl.pathname = route.kind === "admin" ? "/admin" : "/dashboard";
     targetUrl.search = "";

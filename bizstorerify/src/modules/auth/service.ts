@@ -161,6 +161,18 @@ export async function getAuthenticatedContext(): Promise<AuthenticatedContext | 
       readActiveTenantCookie(),
     ]);
 
+  let membershipsError: string | null = null;
+  if (membershipsRes.error) {
+    console.error("[getAuthenticatedContext] memberships query failed", {
+      code: membershipsRes.error.code,
+      message: membershipsRes.error.message,
+    });
+    membershipsError =
+      membershipsRes.error.code === "42501"
+        ? "Database read permission is missing for your merchant tables (tenant_memberships). Run the latest SQL migration (20261231000001_grant_authenticated_table_privileges.sql) in Supabase SQL Editor and refresh."
+        : "We could not load your business workspace right now. Please refresh and try again.";
+  }
+
   const rawRows = (membershipsRes.data ?? []) as unknown as RawMembershipRow[];
   const memberships: TenantSummary[] = rawRows
     .filter((row) => row.tenants !== null)
@@ -216,6 +228,7 @@ export async function getAuthenticatedContext(): Promise<AuthenticatedContext | 
     profile,
     memberships,
     activeTenant,
+    membershipsError,
     unreadNotificationsCount: notificationsRes.count ?? 0,
     platformAdmin: adminRes.data
       ? {

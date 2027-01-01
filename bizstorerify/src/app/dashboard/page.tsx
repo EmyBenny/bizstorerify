@@ -17,6 +17,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { NoBusinessEmptyState } from "@/components/dashboard/no-business-empty";
+import { Alert } from "@/components/ui/alert";
 import {
   computeBusinessCompletion,
   formatAuditAction,
@@ -49,6 +50,9 @@ export default async function DashboardOverviewPage({
             store.
           </p>
         </div>
+        {context.membershipsError ? (
+          <Alert tone="error">{context.membershipsError}</Alert>
+        ) : null}
         <NoBusinessEmptyState />
       </div>
     );

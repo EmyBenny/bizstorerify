@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   allowedDevOrigins: ["*.run.app"],
+  experimental: {
+    serverActions: {
+      allowedOrigins: ["**.run.app", "localhost:3000", "127.0.0.1:3000"],
+    },
+  },
   webpack: (config, { dev, isServer, webpack }) => {
     if (dev && !isServer) {
       type RuntimeSet = Set<string>;

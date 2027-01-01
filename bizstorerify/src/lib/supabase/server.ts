@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getPublicEnv } from "@/config/env";
+import { getSessionCookieOptions } from "@/lib/security/cookie-options";
 
 /**
  * Server-side Supabase client scoped to the signed-in user's session cookies.
@@ -9,7 +10,10 @@ import { getPublicEnv } from "@/config/env";
  */
 export async function createSupabaseServerClient() {
   const env = getPublicEnv();
-  const cookieStore = await cookies();
+  const [cookieStore, baseCookieOptions] = await Promise.all([
+    cookies(),
+    getSessionCookieOptions(),
+  ]);
 
   return createServerClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
@@ -24,10 +28,7 @@ export async function createSupabaseServerClient() {
             cookiesToSet.forEach(({ name, value, options }) => {
               cookieStore.set(name, value, {
                 ...options,
-                httpOnly: true,
-                sameSite: "lax",
-                secure: process.env.NODE_ENV === "production",
-                path: "/",
+                ...baseCookieOptions,
               });
             });
           } catch {

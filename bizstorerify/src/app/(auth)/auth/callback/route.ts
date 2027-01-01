@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnv, isSupabaseConfigured } from "@/config/env";
+import { resolveCookieOptionsFromHeaders } from "@/lib/security/cookie-options";
 import { sanitizeNextPath } from "@/lib/security/redirect";
 
 const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
@@ -99,15 +100,13 @@ export async function GET(request: NextRequest) {
     },
   );
 
+  const baseCookieOptions = resolveCookieOptionsFromHeaders(request.headers);
   const buildRedirect = (pathWithQuery: string) => {
     const response = NextResponse.redirect(`${redirectOrigin}${pathWithQuery}`);
     for (const { name, value, options } of cookiesToApply) {
       response.cookies.set(name, value, {
         ...options,
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
+        ...baseCookieOptions,
       });
     }
     return response;
