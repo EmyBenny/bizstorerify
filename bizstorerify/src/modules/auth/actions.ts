@@ -465,27 +465,58 @@ export async function updateProfileAction(
     return { ok: false, message: "Please sign in again to update your profile." };
   }
 
-  // Upsert + select().single() guarantees we never report false success on 0 updated rows (F9).
-  const { data, error } = await supabase
+  // Use UPDATE first because user_profiles RLS enforces SELECT/UPDATE self-only (no client INSERT policy).
+  const { data: updated, error: updateError } = await supabase
     .from("user_profiles")
-    .upsert(
-      {
-        id: user.id,
-        full_name: parsed.data.fullName,
-        phone: parsed.data.phone || null,
-        preferred_locale: parsed.data.preferredLocale,
-      },
-      { onConflict: "id" },
-    )
+    .update({
+      full_name: parsed.data.fullName,
+      phone: parsed.data.phone || null,
+      preferred_locale: parsed.data.preferredLocale,
+    })
+    .eq("id", user.id)
     .select("id")
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
+  if (updateError) {
+    console.error("[updateProfileAction] Update failed", {
+      code: updateError.code,
+      message: updateError.message,
+    });
     return { ok: false, message: "Could not save profile changes. Please try again." };
   }
 
+  if (!updated) {
+    // Rare edge case: Auth signup trigger did not create a profile row yet.
+    const hasServiceKey = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+    if (hasServiceKey) {
+      const { createSupabaseAdminClient } = await import("@/lib/supabase/admin");
+      const admin = createSupabaseAdminClient();
+      const { error: insertError } = await admin.from("user_profiles").upsert(
+        {
+          id: user.id,
+          full_name: parsed.data.fullName,
+          phone: parsed.data.phone || null,
+          preferred_locale: parsed.data.preferredLocale,
+        },
+        { onConflict: "id" },
+      );
+      if (insertError) {
+        console.error("[updateProfileAction] Fallback insert failed", {
+          code: insertError.code,
+          message: insertError.message,
+        });
+        return { ok: false, message: "Could not save profile changes. Please try again." };
+      }
+    } else {
+      return {
+        ok: false,
+        message: "Your profile record is missing. Please contact support to restore it.",
+      };
+    }
+  }
+
   revalidatePath("/dashboard/settings/profile");
-  revalidatePath("/dashboard");
+  revalidatePath("/dashboard", "layout");
 
   return {
     ok: true,

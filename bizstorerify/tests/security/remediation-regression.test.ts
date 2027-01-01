@@ -105,7 +105,7 @@ describe("Phase 1 security remediation regression suite", () => {
     expect(tenantActions).toContain("checkRateLimit");
     expect(authActions).toContain(".upsert(");
     expect(authActions).toContain('.select("id")');
-    expect(authActions).toContain(".single()");
+    expect(authActions).toContain(".maybeSingle()");
   });
 
   it("F11: reserved subdomains match exactly between TypeScript config and seed.sql, and lifecycle constraints exist", () => {

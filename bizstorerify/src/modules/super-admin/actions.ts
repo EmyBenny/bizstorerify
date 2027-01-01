@@ -107,6 +107,7 @@ export async function upsertSubscriptionPlanAction(
   });
 
   revalidatePath("/super-admin/subscriptions");
+  revalidatePath("/superadminportal");
   revalidatePath("/dashboard/settings/billing");
   return { ok: true, message: `Plan "${d.name}" saved.` };
 }
@@ -178,6 +179,7 @@ export async function toggleMerchantSuspensionAction(
 
   revalidatePath("/super-admin/merchants");
   revalidatePath("/super-admin");
+  revalidatePath("/superadminportal");
   return {
     ok: true,
     message: `${tenant.business_name} ${action === "suspend" ? "suspended" : "reactivated"}.`,
@@ -260,6 +262,7 @@ export async function assignMerchantPlanAction(
 
   revalidatePath("/super-admin/subscriptions");
   revalidatePath("/super-admin/merchants");
+  revalidatePath("/superadminportal");
   return { ok: true, message: `Assigned ${plan.name} plan (${parsed.data.periodDays} days).` };
 }
 
@@ -357,6 +360,7 @@ export async function updatePlatformSettingsAction(
 
   revalidatePath("/super-admin/settings");
   revalidatePath("/super-admin");
+  revalidatePath("/superadminportal");
   return { ok: true, message: "Platform settings saved." };
 }
 
@@ -401,6 +405,7 @@ export async function manageReservedSubdomainAction(
   });
 
   revalidatePath("/super-admin/settings");
+  revalidatePath("/superadminportal");
   return {
     ok: true,
     message:

@@ -329,7 +329,7 @@ export async function updateBusinessSettingsAction(
   };
 
   const preferencesJson = {
-    order_prefix: parsed.data.orderPrefix || "SP",
+    order_prefix: parsed.data.orderPrefix || "BZ",
     low_stock_threshold: parsed.data.lowStockThreshold,
     tax_inclusive_pricing: parsed.data.taxInclusivePricing,
     customer_notes_enabled: parsed.data.customerNotesEnabled,
@@ -656,3 +656,102 @@ export async function markAllNotificationsReadAction(): Promise<void> {
 
   revalidatePath("/dashboard", "layout");
 }
+
+export async function submitSupportRequestAction(
+  _prevState: ActionResult<{ ticketId: string }> | null,
+  formData: FormData,
+): Promise<ActionResult<{ ticketId: string }>> {
+  if (!isSupabaseConfigured()) {
+    return { ok: false, message: "Supabase is not configured yet." };
+  }
+
+  const subject = String(formData.get("subject") ?? "").trim();
+  const topic = String(formData.get("topic") ?? "general").trim().slice(0, 40);
+  const message = String(formData.get("message") ?? "").trim();
+  const tenantIdRaw = String(formData.get("tenantId") ?? "").trim();
+
+  if (subject.length < 4 || subject.length > 140) {
+    return {
+      ok: false,
+      message: "Enter a clear subject (4 to 140 characters).",
+      fieldErrors: { subject: ["Enter a subject between 4 and 140 characters."] },
+    };
+  }
+  if (message.length < 10 || message.length > 2000) {
+    return {
+      ok: false,
+      message: "Describe your question or issue (10 to 2,000 characters).",
+      fieldErrors: { message: ["Enter at least 10 characters describing how we can help."] },
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { ok: false, message: "Please sign in first before submitting a support request." };
+  }
+
+  const rl = await checkRateLimit("support.ticket", user.id, 6, 60 * 60 * 1000);
+  if (!rl.allowed) {
+    return {
+      ok: false,
+      message: "Too many support requests sent recently. Please wait briefly or email support@bizstorerify.com.",
+    };
+  }
+
+  const ticketId = `BZ-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+  const validTenantId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    tenantIdRaw,
+  )
+    ? tenantIdRaw
+    : null;
+
+  if (validTenantId) {
+    await supabase.rpc("record_tenant_audit_event", {
+      p_tenant_id: validTenantId,
+      p_action: "support.request_submitted",
+      p_resource_type: "support_ticket",
+      p_resource_id: ticketId,
+      p_after_json: { topic, subject },
+    });
+  }
+
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const { createSupabaseAdminClient } = await import("@/lib/supabase/admin");
+    const admin = createSupabaseAdminClient();
+    await admin.from("notifications").insert({
+      tenant_id: validTenantId,
+      recipient_user_id: user.id,
+      event_type: "support.request_received",
+      title: `Support request received (${ticketId})`,
+      body: `${subject} — Our Benny Digital Access team has logged your request (${topic}).`,
+      action_url: "/dashboard/support",
+    });
+    await admin.from("audit_logs").insert({
+      tenant_id: validTenantId,
+      actor_type: "merchant_user",
+      actor_id: user.id,
+      action: "support.ticket_created",
+      resource_type: "support_ticket",
+      resource_id: ticketId,
+      after_json: {
+        ticket_id: ticketId,
+        topic,
+        subject,
+        message_preview: message.slice(0, 500),
+        sender_email: user.email ?? null,
+      },
+    });
+  }
+
+  revalidatePath("/dashboard/notifications");
+  return {
+    ok: true,
+    message: `Request ${ticketId} received. Our support team will reply to ${user.email ?? "your account email"}.`,
+    data: { ticketId },
+  };
+}
+

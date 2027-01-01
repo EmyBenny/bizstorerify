@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ExternalLink, Globe } from "lucide-react";
+import { ExternalLink, Globe, Plus } from "lucide-react";
+import { CopyStoreLinkButton } from "@/components/dashboard/copy-store-link-button";
 import { NoBusinessEmptyState } from "@/components/dashboard/no-business-empty";
 import { StoreSettingsForm } from "@/app/dashboard/store/store-settings-form";
 import { requireAuthenticatedUser } from "@/modules/auth/service";
@@ -11,7 +12,7 @@ export default async function MyStorePage() {
   if (!tenant) {
     return (
       <div className="space-y-6">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-[#072415]">
           My Store
         </h1>
         <NoBusinessEmptyState />
@@ -26,60 +27,106 @@ export default async function MyStorePage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#072415]">
             My Store
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Manage your storefront address, availability, and public contact information.
+          <p className="mt-1 text-sm text-[#4D695A]">
+            Preview your storefront link, toggle availability, and manage public contact details.
           </p>
         </div>
 
-        {previewPath ? (
-          <Link
-            href={previewPath}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
-          >
-            Open storefront preview
-            <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {previewPath ? (
+            <>
+              <CopyStoreLinkButton
+                path={previewPath}
+                hostname={tenant.primary_hostname}
+                label="Copy store link"
+              />
+              <Link
+                href={previewPath}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#B8F22C] px-4 text-xs font-bold text-[#031B0E] transition-colors hover:bg-[#A7E31B]"
+              >
+                Preview storefront
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+            </>
+          ) : (
+            <Link
+              href="/onboarding"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#B8F22C] px-4 text-xs font-bold text-[#031B0E] transition-colors hover:bg-[#A7E31B]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Create store
+            </Link>
+          )}
+        </div>
       </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="rounded-xl border border-[#DCE6DA] bg-white p-6">
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <p className="text-xs font-medium text-slate-500">Primary address</p>
-            <p className="mt-1 font-mono text-sm text-slate-900 break-all">
-              {tenant.primary_hostname ?? tenant.subdomain ?? "—"}
+            <p className="text-xs font-medium text-[#5A7566]">Primary store address</p>
+            <p className="mt-1 break-all font-mono text-sm font-semibold text-[#072415]">
+              {tenant.primary_hostname ?? (tenant.subdomain ? `${tenant.subdomain}.bizstorerify.com` : "—")}
             </p>
+            {previewPath ? (
+              <Link
+                href={previewPath}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#237B14] hover:underline"
+              >
+                Open preview ({previewPath})
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+            ) : null}
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Status</p>
-            <p className="mt-1 text-sm font-medium text-slate-900">
+            <p className="text-xs font-medium text-[#5A7566]">Availability status</p>
+            <p className="mt-1 text-sm font-semibold text-[#072415]">
               {tenant.store_is_live ? "Live" : "Paused"}
             </p>
+            <p className="mt-0.5 text-xs text-[#5A7566]">
+              {tenant.store_is_live
+                ? "Publish your theme in Storefront Builder to make updates public."
+                : "Visitors see a paused message until you turn this back on."}
+            </p>
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Default currency</p>
-            <p className="mt-1 font-mono text-sm text-slate-900">{tenant.base_currency}</p>
+            <p className="text-xs font-medium text-[#5A7566]">Default currency</p>
+            <p className="mt-1 font-mono text-sm font-semibold text-[#072415]">
+              {tenant.base_currency}
+            </p>
+            <Link
+              href="/dashboard/settings"
+              className="mt-0.5 inline-flex text-xs font-medium text-[#237B14] hover:underline"
+            >
+              Change in Business Settings
+            </Link>
           </div>
         </div>
-        <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
+        <p className="mt-4 border-t border-[#EDF3EC] pt-3 text-xs text-[#5A7566]">
           Your free Bizstorerify subdomain stays active permanently. Connect and manage custom
           domains under{" "}
-          <Link href="/dashboard/settings/domains" className="text-[#13382C] font-medium hover:underline">
+          <Link
+            href="/dashboard/settings/domains"
+            className="font-semibold text-[#237B14] hover:underline"
+          >
             Domains &amp; Email
           </Link>
           .
         </p>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="font-display text-base font-semibold text-slate-900">
+      <section className="rounded-xl border border-[#DCE6DA] bg-white p-6">
+        <h2 className="font-display text-base font-semibold text-[#072415]">
           Store configuration
         </h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Updates persist immediately to your isolated store record.
+        <p className="mt-1 text-xs text-[#5A7566]">
+          Updates save directly to your isolated store record.
         </p>
         <div className="mt-5">
           <StoreSettingsForm tenant={tenant} canEdit={canEdit} />
@@ -101,12 +148,20 @@ export default async function MyStorePage() {
             </p>
           </div>
         </div>
-        <Link
-          href="/dashboard/storefront"
-          className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#B8F22C] px-5 text-xs font-bold text-[#031B0E] transition-colors hover:bg-[#A7E31B]"
-        >
-          Open Storefront Builder
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href="/dashboard/products/new"
+            className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full border border-[#DCE6DA] bg-white px-4 text-xs font-semibold text-[#072415] transition-colors hover:bg-[#F5F9F4]"
+          >
+            Add product
+          </Link>
+          <Link
+            href="/dashboard/storefront"
+            className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full bg-[#B8F22C] px-5 text-xs font-bold text-[#031B0E] transition-colors hover:bg-[#A7E31B]"
+          >
+            Open Storefront Builder
+          </Link>
+        </div>
       </section>
     </div>
   );

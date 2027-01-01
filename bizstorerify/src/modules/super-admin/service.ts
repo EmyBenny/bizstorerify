@@ -14,8 +14,42 @@ import type {
   SubscriptionPlanRecord,
   SuperAdminMerchantRow,
   SuperAdminOverviewMetrics,
+  SuperAdminRegisteredUserRow,
 } from "@/types/billing";
 import type { TenantLifecycle } from "@/types/database";
+
+interface AuthUserSummary {
+  id: string;
+  email: string;
+  email_confirmed_at: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  full_name: string | null;
+}
+
+async function listAllAuthUsers(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+): Promise<AuthUserSummary[]> {
+  const users: AuthUserSummary[] = [];
+  const perPage = 500;
+  for (let page = 1; page <= 10; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+    if (error || !data?.users) break;
+    for (const u of data.users) {
+      const meta = (u.user_metadata ?? {}) as Record<string, unknown>;
+      users.push({
+        id: u.id,
+        email: u.email ?? "",
+        email_confirmed_at: u.email_confirmed_at ?? null,
+        created_at: u.created_at,
+        last_sign_in_at: u.last_sign_in_at ?? null,
+        full_name: typeof meta.full_name === "string" && meta.full_name.trim() ? meta.full_name.trim() : null,
+      });
+    }
+    if (data.users.length < perPage) break;
+  }
+  return users;
+}
 
 export async function getSuperAdminOverview(): Promise<SuperAdminOverviewMetrics> {
   const admin = createSupabaseAdminClient();
@@ -178,9 +212,9 @@ export async function listSuperAdminMerchants(params?: {
     .from("tenants")
     .select(
       `
-      id, business_name, slug, country_code, base_currency,
+      id, owner_user_id, business_name, slug, country_code, base_currency,
       lifecycle_status, support_email, created_at,
-      stores(name, subdomain, is_live),
+      stores(name, subdomain, is_live, domains(hostname, is_primary)),
       subscriptions(
         status, billing_interval, current_period_end,
         subscription_plans!subscriptions_plan_id_fkey(code, name)
@@ -188,17 +222,21 @@ export async function listSuperAdminMerchants(params?: {
     `,
     )
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(250);
 
   if (params?.status && params.status !== "all") {
     query = query.eq("lifecycle_status", params.status);
   }
 
-  const { data, error } = await query;
+  const [{ data, error }, authUsers] = await Promise.all([query, listAllAuthUsers(admin)]);
   if (error) return { rows: [], error: "Could not load merchants." };
 
   const tenantIds = (data ?? []).map((t) => String(t.id));
-  const [productsRes, staffRes] =
+  const ownerIds = Array.from(
+    new Set((data ?? []).map((t) => (t.owner_user_id ? String(t.owner_user_id) : "")).filter(Boolean)),
+  );
+
+  const [productsRes, staffRes, profilesRes] =
     tenantIds.length > 0
       ? await Promise.all([
           admin
@@ -211,8 +249,11 @@ export async function listSuperAdminMerchants(params?: {
             .select("tenant_id")
             .in("tenant_id", tenantIds)
             .eq("status", "active"),
+          ownerIds.length > 0
+            ? admin.from("user_profiles").select("id, full_name").in("id", ownerIds)
+            : Promise.resolve({ data: [] }),
         ])
-      : [{ data: [] }, { data: [] }];
+      : [{ data: [] }, { data: [] }, { data: [] }];
 
   const productCounts = new Map<string, number>();
   for (const p of productsRes.data ?? []) {
@@ -226,6 +267,16 @@ export async function listSuperAdminMerchants(params?: {
     staffCounts.set(id, (staffCounts.get(id) ?? 0) + 1);
   }
 
+  const authById = new Map<string, AuthUserSummary>();
+  for (const u of authUsers) {
+    authById.set(u.id, u);
+  }
+
+  const profileNames = new Map<string, string>();
+  for (const pr of profilesRes.data ?? []) {
+    if (pr.full_name) profileNames.set(String(pr.id), String(pr.full_name));
+  }
+
   const needle = params?.search?.trim().toLowerCase() ?? "";
 
   const rows: SuperAdminMerchantRow[] = (data ?? [])
@@ -233,6 +284,11 @@ export async function listSuperAdminMerchants(params?: {
       const r = row as Record<string, unknown>;
       const storesArr = Array.isArray(r.stores) ? r.stores : [];
       const firstStore = storesArr[0] as Record<string, unknown> | undefined;
+      const domainsArr = Array.isArray(firstStore?.domains)
+        ? (firstStore.domains as Array<Record<string, unknown>>)
+        : [];
+      const primaryDomain =
+        domainsArr.find((d) => Boolean(d.is_primary)) ?? domainsArr[0] ?? null;
       const subsRaw = r.subscriptions;
       const subObj = (Array.isArray(subsRaw) ? subsRaw[0] : subsRaw) as
         | Record<string, unknown>
@@ -242,6 +298,11 @@ export async function listSuperAdminMerchants(params?: {
         | Record<string, unknown>
         | undefined;
       const tenantId = String(r.id);
+      const ownerId = r.owner_user_id ? String(r.owner_user_id) : null;
+      const ownerAuth = ownerId ? authById.get(ownerId) : undefined;
+      const ownerName = ownerId
+        ? profileNames.get(ownerId) ?? ownerAuth?.full_name ?? null
+        : null;
 
       return {
         tenant_id: tenantId,
@@ -251,9 +312,12 @@ export async function listSuperAdminMerchants(params?: {
         base_currency: String(r.base_currency ?? "NGN"),
         lifecycle_status: String(r.lifecycle_status ?? "active") as TenantLifecycle,
         support_email: r.support_email ? String(r.support_email) : null,
+        owner_email: ownerAuth?.email ?? null,
+        owner_name: ownerName,
         created_at: String(r.created_at),
         store_name: firstStore?.name ? String(firstStore.name) : null,
         store_subdomain: firstStore?.subdomain ? String(firstStore.subdomain) : null,
+        primary_hostname: primaryDomain?.hostname ? String(primaryDomain.hostname) : null,
         store_is_live: firstStore ? Boolean(firstStore.is_live) : false,
         plan_code: planObj?.code ? String(planObj.code) : null,
         plan_name: planObj?.name ? String(planObj.name) : null,
@@ -272,9 +336,105 @@ export async function listSuperAdminMerchants(params?: {
         row.business_name.toLowerCase().includes(needle) ||
         row.slug.toLowerCase().includes(needle) ||
         (row.support_email ?? "").toLowerCase().includes(needle) ||
-        (row.store_subdomain ?? "").toLowerCase().includes(needle)
+        (row.owner_email ?? "").toLowerCase().includes(needle) ||
+        (row.owner_name ?? "").toLowerCase().includes(needle) ||
+        (row.store_subdomain ?? "").toLowerCase().includes(needle) ||
+        (row.primary_hostname ?? "").toLowerCase().includes(needle)
       );
     });
+
+  return { rows, error: null };
+}
+
+export async function listSuperAdminRegisteredUsers(): Promise<{
+  rows: SuperAdminRegisteredUserRow[];
+  error: string | null;
+}> {
+  const admin = createSupabaseAdminClient();
+  const [authUsers, profilesRes, tenantsRes] = await Promise.all([
+    listAllAuthUsers(admin),
+    admin.from("user_profiles").select("id, full_name, phone"),
+    admin
+      .from("tenants")
+      .select(
+        `
+        id, owner_user_id, business_name, slug, lifecycle_status, created_at,
+        stores(name, subdomain, is_live, domains(hostname, is_primary)),
+        subscriptions(
+          subscription_plans!subscriptions_plan_id_fkey(name)
+        )
+      `,
+      )
+      .order("created_at", { ascending: false }),
+  ]);
+
+  if (authUsers.length === 0 && tenantsRes.error) {
+    return { rows: [], error: "Could not load registered users." };
+  }
+
+  const profileMap = new Map<string, { full_name: string | null; phone: string | null }>();
+  for (const p of profilesRes.data ?? []) {
+    profileMap.set(String(p.id), {
+      full_name: p.full_name ? String(p.full_name) : null,
+      phone: p.phone ? String(p.phone) : null,
+    });
+  }
+
+  const ownedTenants = new Map<string, Array<Record<string, unknown>>>();
+  for (const t of tenantsRes.data ?? []) {
+    const r = t as Record<string, unknown>;
+    const ownerId = r.owner_user_id ? String(r.owner_user_id) : "";
+    if (!ownerId) continue;
+    const list = ownedTenants.get(ownerId) ?? [];
+    list.push(r);
+    ownedTenants.set(ownerId, list);
+  }
+
+  const rows: SuperAdminRegisteredUserRow[] = authUsers
+    .map((u) => {
+      const profile = profileMap.get(u.id);
+      const userTenants = ownedTenants.get(u.id) ?? [];
+      const firstTenant = userTenants[0];
+      const storesArr = Array.isArray(firstTenant?.stores)
+        ? (firstTenant.stores as Array<Record<string, unknown>>)
+        : [];
+      const firstStore = storesArr[0];
+      const domainsArr = Array.isArray(firstStore?.domains)
+        ? (firstStore.domains as Array<Record<string, unknown>>)
+        : [];
+      const primaryDomain =
+        domainsArr.find((d) => Boolean(d.is_primary)) ?? domainsArr[0] ?? null;
+      const subsRaw = firstTenant?.subscriptions;
+      const subObj = (Array.isArray(subsRaw) ? subsRaw[0] : subsRaw) as
+        | Record<string, unknown>
+        | undefined;
+      const planRaw = subObj?.subscription_plans;
+      const planObj = (Array.isArray(planRaw) ? planRaw[0] : planRaw) as
+        | Record<string, unknown>
+        | undefined;
+
+      return {
+        user_id: u.id,
+        full_name: profile?.full_name ?? u.full_name ?? null,
+        email: u.email,
+        email_confirmed: Boolean(u.email_confirmed_at),
+        phone: profile?.phone ?? null,
+        created_at: u.created_at,
+        last_sign_in_at: u.last_sign_in_at,
+        stores_count: userTenants.length,
+        tenant_id: firstTenant ? String(firstTenant.id) : null,
+        business_name: firstTenant ? String(firstTenant.business_name) : null,
+        store_name: firstStore?.name ? String(firstStore.name) : null,
+        store_subdomain: firstStore?.subdomain ? String(firstStore.subdomain) : null,
+        primary_hostname: primaryDomain?.hostname ? String(primaryDomain.hostname) : null,
+        store_is_live: firstStore ? Boolean(firstStore.is_live) : false,
+        plan_name: planObj?.name ? String(planObj.name) : null,
+        lifecycle_status: firstTenant?.lifecycle_status
+          ? String(firstTenant.lifecycle_status)
+          : null,
+      };
+    })
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
 
   return { rows, error: null };
 }

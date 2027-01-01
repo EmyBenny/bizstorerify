@@ -181,9 +181,12 @@ export interface SuperAdminMerchantRow {
   base_currency: string;
   lifecycle_status: TenantLifecycle;
   support_email: string | null;
+  owner_email?: string | null;
+  owner_name?: string | null;
   created_at: string;
   store_name: string | null;
   store_subdomain: string | null;
+  primary_hostname?: string | null;
   store_is_live: boolean;
   plan_code: string | null;
   plan_name: string | null;
@@ -192,4 +195,23 @@ export interface SuperAdminMerchantRow {
   current_period_end: string | null;
   products_count: number;
   staff_count: number;
+}
+
+export interface SuperAdminRegisteredUserRow {
+  user_id: string;
+  full_name: string | null;
+  email: string;
+  email_confirmed: boolean;
+  phone: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+  stores_count: number;
+  tenant_id: string | null;
+  business_name: string | null;
+  store_name: string | null;
+  store_subdomain: string | null;
+  primary_hostname: string | null;
+  store_is_live: boolean;
+  plan_name: string | null;
+  lifecycle_status: string | null;
 }
