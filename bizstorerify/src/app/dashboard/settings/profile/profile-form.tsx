@@ -72,7 +72,7 @@ export function ProfileForm({
           id="preferredLocale"
           name="preferredLocale"
           defaultValue={initialLocale}
-          className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/15"
+          className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#237B14] focus:outline-none focus:ring-2 focus:ring-[#B8F22C]/35"
         >
           <option value="en-NG">English (Nigeria)</option>
           <option value="en-GB">English (United Kingdom)</option>

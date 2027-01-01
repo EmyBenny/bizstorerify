@@ -64,7 +64,7 @@ export function StoreSettingsForm({ tenant, canEdit }: StoreSettingsFormProps) {
             name="timezone"
             defaultValue={tenant.timezone}
             disabled={!canEdit}
-            className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/15 disabled:bg-slate-100 disabled:text-slate-500"
+            className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#237B14] focus:outline-none focus:ring-2 focus:ring-[#B8F22C]/35 disabled:bg-slate-100 disabled:text-slate-500"
           >
             {SUPPORTED_TIMEZONES.map((tz) => (
               <option key={tz.value} value={tz.value}>
@@ -112,7 +112,7 @@ export function StoreSettingsForm({ tenant, canEdit }: StoreSettingsFormProps) {
           name="isLive"
           defaultChecked={tenant.store_is_live}
           disabled={!canEdit}
-          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-700"
+          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#062B16] focus:ring-[#237B14]"
         />
         <span>
           <span className="block text-sm font-medium text-slate-900">

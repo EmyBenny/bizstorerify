@@ -69,7 +69,7 @@ export function BusinessSettingsForm({ tenant, canEdit }: BusinessSettingsFormPr
               name="category"
               defaultValue={tenant.category ?? ""}
               disabled={!canEdit}
-              className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/15 disabled:bg-slate-100 disabled:text-slate-500"
+              className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#237B14] focus:outline-none focus:ring-2 focus:ring-[#B8F22C]/35 disabled:bg-slate-100 disabled:text-slate-500"
             >
               <option value="">Uncategorized</option>
               {BUSINESS_CATEGORIES.map((cat) => (
@@ -91,7 +91,7 @@ export function BusinessSettingsForm({ tenant, canEdit }: BusinessSettingsFormPr
             defaultValue={tenant.description ?? ""}
             disabled={!canEdit}
             placeholder="Describe your business and what you offer."
-            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/15 disabled:bg-slate-100 disabled:text-slate-500"
+            className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#237B14] focus:outline-none focus:ring-2 focus:ring-[#B8F22C]/35 disabled:bg-slate-100 disabled:text-slate-500"
           />
           {state?.fieldErrors?.description ? (
             <p className="mt-1 text-xs text-red-700">{state.fieldErrors.description[0]}</p>
@@ -216,7 +216,7 @@ export function BusinessSettingsForm({ tenant, canEdit }: BusinessSettingsFormPr
               name="countryCode"
               defaultValue={tenant.country_code}
               disabled={!canEdit}
-              className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/15 disabled:bg-slate-100 disabled:text-slate-500"
+              className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#237B14] focus:outline-none focus:ring-2 focus:ring-[#B8F22C]/35 disabled:bg-slate-100 disabled:text-slate-500"
             >
               {SUPPORTED_COUNTRIES.map((c) => (
                 <option key={c.code} value={c.code}>
@@ -233,7 +233,7 @@ export function BusinessSettingsForm({ tenant, canEdit }: BusinessSettingsFormPr
               name="currency"
               defaultValue={tenant.base_currency}
               disabled={!canEdit}
-              className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/15 disabled:bg-slate-100 disabled:text-slate-500"
+              className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#237B14] focus:outline-none focus:ring-2 focus:ring-[#B8F22C]/35 disabled:bg-slate-100 disabled:text-slate-500"
             >
               {SUPPORTED_CURRENCIES.map((code) => (
                 <option key={code} value={code}>
@@ -250,7 +250,7 @@ export function BusinessSettingsForm({ tenant, canEdit }: BusinessSettingsFormPr
               name="timezone"
               defaultValue={tenant.timezone}
               disabled={!canEdit}
-              className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/15 disabled:bg-slate-100 disabled:text-slate-500"
+              className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#237B14] focus:outline-none focus:ring-2 focus:ring-[#B8F22C]/35 disabled:bg-slate-100 disabled:text-slate-500"
             >
               {SUPPORTED_TIMEZONES.map((tz) => (
                 <option key={tz.value} value={tz.value}>
@@ -316,7 +316,7 @@ export function BusinessSettingsForm({ tenant, canEdit }: BusinessSettingsFormPr
               name="taxInclusivePricing"
               defaultChecked={Boolean(tenant.preferences_json?.tax_inclusive_pricing)}
               disabled={!canEdit}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-700"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#062B16] focus:ring-[#237B14]"
             />
             <span className="text-xs text-slate-700">
               <span className="block font-medium text-slate-900">Tax-inclusive pricing</span>
@@ -330,7 +330,7 @@ export function BusinessSettingsForm({ tenant, canEdit }: BusinessSettingsFormPr
               name="customerNotesEnabled"
               defaultChecked={tenant.preferences_json?.customer_notes_enabled !== false}
               disabled={!canEdit}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-700"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#062B16] focus:ring-[#237B14]"
             />
             <span className="text-xs text-slate-700">
               <span className="block font-medium text-slate-900">Allow customer order notes</span>

@@ -120,6 +120,8 @@ export async function middleware(request: NextRequest) {
     if (
       isInternalSitesPath(pathname) ||
       isAdminPath(pathname) ||
+      pathname === "/superadminportal" ||
+      pathname.startsWith("/superadminportal/") ||
       pathname.startsWith("/dashboard") ||
       pathname.startsWith("/onboarding")
     ) {

@@ -54,14 +54,14 @@ export default async function NotificationsPage() {
               <li
                 key={item.id}
                 className={`flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center ${
-                  isUnread ? "bg-blue-50/40" : "bg-white"
+                  isUnread ? "bg-[#F3F9F1]" : "bg-white"
                 }`}
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-semibold text-slate-900">{item.title}</p>
                     {isUnread ? (
-                      <span className="text-[11px] font-medium text-blue-700">New</span>
+                      <span className="text-[11px] font-semibold text-[#237B14]">New</span>
                     ) : null}
                   </div>
                   {item.body ? (

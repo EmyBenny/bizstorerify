@@ -124,7 +124,7 @@ export function ProductsClient({
               applyFilters({ status: e.target.value });
             }}
             aria-label="Filter by status"
-            className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-blue-700 focus:outline-none"
+            className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-[#237B14] focus:outline-none"
           >
             <option value="">All statuses</option>
             <option value="published">Published</option>
@@ -139,7 +139,7 @@ export function ProductsClient({
               applyFilters({ categoryId: e.target.value });
             }}
             aria-label="Filter by category"
-            className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-blue-700 focus:outline-none"
+            className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-[#237B14] focus:outline-none"
           >
             <option value="">All categories</option>
             {categories.map((c) => (
@@ -156,7 +156,7 @@ export function ProductsClient({
               applyFilters({ sort: e.target.value });
             }}
             aria-label="Sort products"
-            className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-blue-700 focus:outline-none"
+            className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-[#237B14] focus:outline-none"
           >
             <option value="newest">Newest first</option>
             <option value="name_asc">Name (A–Z)</option>
@@ -257,7 +257,7 @@ export function ProductsClient({
                         checked={selected.length === products.length && products.length > 0}
                         onChange={(e) => toggleAll(e.target.checked)}
                         aria-label="Select all products"
-                        className="h-4 w-4 rounded border-slate-300 text-blue-700"
+                        className="h-4 w-4 rounded border-slate-300 text-[#062B16]"
                       />
                     </th>
                   ) : null}
@@ -281,7 +281,7 @@ export function ProductsClient({
                             checked={selected.includes(product.id)}
                             onChange={() => toggleOne(product.id)}
                             aria-label={`Select ${product.name}`}
-                            className="h-4 w-4 rounded border-slate-300 text-blue-700"
+                            className="h-4 w-4 rounded border-slate-300 text-[#062B16]"
                           />
                         </td>
                       ) : null}
@@ -302,7 +302,7 @@ export function ProductsClient({
                           <div className="min-w-0">
                             <Link
                               href={`/dashboard/products/${product.id}`}
-                              className="font-medium text-slate-900 hover:text-blue-700 truncate block"
+                              className="font-medium text-slate-900 hover:text-[#237B14] truncate block"
                             >
                               {product.name}
                             </Link>

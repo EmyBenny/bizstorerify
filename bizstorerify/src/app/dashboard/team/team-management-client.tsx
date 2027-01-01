@@ -194,7 +194,7 @@ export function TeamManagementClient({
                 id="invite-role"
                 name="role"
                 defaultValue="staff"
-                className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/15"
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-[#237B14] focus:outline-none focus:ring-2 focus:ring-[#B8F22C]/35"
               >
                 {assignableRoles.map((r) => (
                   <option key={r} value={r}>
@@ -277,7 +277,7 @@ export function TeamManagementClient({
                               fd.set("role", e.target.value);
                               runAction(() => updateMemberRoleAction(fd));
                             }}
-                            className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs font-medium text-slate-800 focus:border-blue-700 focus:outline-none"
+                            className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs font-medium text-slate-800 focus:border-[#237B14] focus:outline-none"
                           >
                             {assignableRoles.map((r) => (
                               <option key={r} value={r}>
@@ -495,7 +495,7 @@ export function TeamManagementClient({
                           return res;
                         });
                       }}
-                      className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800 focus:border-blue-700 focus:outline-none"
+                      className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800 focus:border-[#237B14] focus:outline-none"
                     >
                       <option value="default">Role default</option>
                       <option value="grant">Grant</option>

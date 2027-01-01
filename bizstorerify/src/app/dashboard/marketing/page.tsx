@@ -63,7 +63,7 @@ export default async function MarketingPage() {
 
   const storeBaseUrl = tenant.primary_hostname
     ? `https://${tenant.primary_hostname}`
-    : `${process.env.NEXT_PUBLIC_BIZSTORERIFY_URL?.replace(/\/$/, "") || "https://bizstorerify.app"}`;
+    : `${process.env.NEXT_PUBLIC_BIZSTORERIFY_URL?.replace(/\/$/, "") || "https://bizstorerify.vercel.app"}`;
 
   return (
     <div className="space-y-6">

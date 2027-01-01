@@ -15,7 +15,7 @@ export default function SupportPage() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <section className="rounded-xl border border-slate-200 bg-white p-6">
-          <BookOpen className="h-5 w-5 text-blue-700" />
+          <BookOpen className="h-5 w-5 text-[#237B14]" />
           <h2 className="mt-3 font-display text-sm font-semibold text-slate-900">
             Workspace setup
           </h2>
@@ -25,14 +25,14 @@ export default function SupportPage() {
           </p>
           <Link
             href="/onboarding"
-            className="mt-4 inline-flex text-xs font-medium text-blue-700 hover:underline"
+            className="mt-4 inline-flex text-xs font-medium text-[#237B14] hover:underline"
           >
             Create a business
           </Link>
         </section>
 
         <section className="rounded-xl border border-slate-200 bg-white p-6">
-          <ShieldCheck className="h-5 w-5 text-blue-700" />
+          <ShieldCheck className="h-5 w-5 text-[#237B14]" />
           <h2 className="mt-3 font-display text-sm font-semibold text-slate-900">
             Team access & invitations
           </h2>
@@ -42,14 +42,14 @@ export default function SupportPage() {
           </p>
           <Link
             href="/dashboard/team"
-            className="mt-4 inline-flex text-xs font-medium text-blue-700 hover:underline"
+            className="mt-4 inline-flex text-xs font-medium text-[#237B14] hover:underline"
           >
             Open Team & Staff
           </Link>
         </section>
 
         <section className="rounded-xl border border-slate-200 bg-white p-6">
-          <Mail className="h-5 w-5 text-blue-700" />
+          <Mail className="h-5 w-5 text-[#237B14]" />
           <h2 className="mt-3 font-display text-sm font-semibold text-slate-900">
             Benny Digital Access support
           </h2>
@@ -58,7 +58,7 @@ export default function SupportPage() {
           </p>
           <a
             href="mailto:support@bizstorerify.com"
-            className="mt-4 inline-flex text-xs font-medium text-blue-700 hover:underline"
+            className="mt-4 inline-flex text-xs font-medium text-[#237B14] hover:underline"
           >
             support@bizstorerify.com
           </a>

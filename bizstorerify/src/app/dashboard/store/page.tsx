@@ -86,19 +86,27 @@ export default async function MyStorePage() {
         </div>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-6 sm:flex-row sm:items-center sm:justify-between">
+      <section className="flex flex-col gap-4 rounded-xl border border-[#DCE6DA] bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <Globe className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" />
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E8F2EA] text-[#062B16]">
+            <Globe className="h-5 w-5" />
+          </span>
           <div>
-            <h3 className="font-display text-sm font-semibold text-slate-900">
-              Storefront themes & visual builder
+            <h3 className="font-display text-sm font-semibold text-[#072415]">
+              Storefront themes &amp; visual builder
             </h3>
-            <p className="mt-0.5 text-xs text-slate-600">
-              Custom storefront layouts, banners, and product grids are planned for an upcoming
-              phase.
+            <p className="mt-0.5 text-xs text-[#4D695A]">
+              Customize your storefront theme, hero sections, banners, colors, and policies, then
+              publish live updates whenever you are ready.
             </p>
           </div>
         </div>
+        <Link
+          href="/dashboard/storefront"
+          className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#B8F22C] px-5 text-xs font-bold text-[#031B0E] transition-colors hover:bg-[#A7E31B]"
+        >
+          Open Storefront Builder
+        </Link>
       </section>
     </div>
   );
