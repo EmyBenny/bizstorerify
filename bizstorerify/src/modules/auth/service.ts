@@ -47,6 +47,41 @@ interface RawMembershipRow {
   } | null;
 }
 
+function readMetaString(meta: Record<string, unknown> | undefined, key: string): string {
+  const value = meta?.[key];
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function formatUsernameFromEmail(email: string): string {
+  const localPart = email.split("@")[0]?.trim() ?? "";
+  if (!localPart) return "";
+  const cleaned = localPart.replace(/[._-]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!cleaned) return "";
+  return cleaned
+    .split(" ")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+function resolveDisplayName(
+  profileFullName: string | null | undefined,
+  userMetadata: Record<string, unknown> | undefined,
+  email: string,
+): string {
+  const fromProfile = profileFullName?.trim();
+  if (fromProfile) return fromProfile;
+
+  const fromMetadata =
+    readMetaString(userMetadata, "full_name") ||
+    readMetaString(userMetadata, "name") ||
+    readMetaString(userMetadata, "display_name") ||
+    readMetaString(userMetadata, "user_name") ||
+    readMetaString(userMetadata, "username");
+  if (fromMetadata) return fromMetadata;
+
+  return formatUsernameFromEmail(email) || "Merchant";
+}
+
 /**
  * Loads the server-verified authenticated user context using getUser() (never getSession()).
  * Active business selection cookie is strictly validated against active tenant_memberships.
@@ -164,12 +199,21 @@ export async function getAuthenticatedContext(): Promise<AuthenticatedContext | 
   const activeTenant = resolveActiveTenant(memberships, preferredTenantId);
   const aal = aalRes.data?.currentLevel === "aal2" ? "aal2" : "aal1";
 
+  const profile = (profileRes.data as UserProfile | null) ?? null;
+  const email = user.email ?? "";
+  const displayName = resolveDisplayName(
+    profile?.full_name,
+    user.user_metadata as Record<string, unknown> | undefined,
+    email,
+  );
+
   return {
     userId: user.id,
-    email: user.email ?? "",
+    email,
+    displayName,
     emailVerified: Boolean(user.email_confirmed_at),
     aal,
-    profile: (profileRes.data as UserProfile | null) ?? null,
+    profile,
     memberships,
     activeTenant,
     unreadNotificationsCount: notificationsRes.count ?? 0,

@@ -3,6 +3,7 @@ import type { PlatformAdminRole, TenantRole, TenantSummary, UserProfile } from "
 export interface AuthenticatedContext {
   userId: string;
   email: string;
+  displayName: string;
   emailVerified: boolean;
   aal: "aal1" | "aal2";
   profile: UserProfile | null;

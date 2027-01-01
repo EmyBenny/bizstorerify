@@ -108,11 +108,24 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <main className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center px-6 py-10 sm:py-12">
           {!configured ? (
             <Alert tone="info" className="mb-5 rounded-2xl border-[#C5DEC4] bg-[#ECF5EB] text-[#174A1C]">
-              <strong className="font-semibold">Supabase setup required:</strong>{" "}
-              Authentication stays disabled until{" "}
-              <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-              <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> are
-              added in <code className="font-mono text-xs">.env.local</code> or Vercel.
+              <p>
+                <strong className="font-semibold">AI Studio Preview Mode:</strong>{" "}
+                Live login is paused here until Supabase public keys are configured, or you can preview every screen immediately with sample data:
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link
+                  href="/preview"
+                  className="inline-flex h-8 items-center rounded-full bg-[#062B16] px-4 text-xs font-bold text-[#B8F22C] transition-colors hover:bg-[#0B3E21]"
+                >
+                  Open Merchant Preview
+                </Link>
+                <Link
+                  href="/superadminportal"
+                  className="inline-flex h-8 items-center rounded-full border border-[#237B14]/35 bg-white px-4 text-xs font-semibold text-[#062B16] transition-colors hover:border-[#062B16]"
+                >
+                  Super Admin Portal
+                </Link>
+              </div>
             </Alert>
           ) : null}
 

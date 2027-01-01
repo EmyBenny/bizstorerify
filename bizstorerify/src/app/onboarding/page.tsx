@@ -48,7 +48,9 @@ export default async function OnboardingPage({
           </div>
 
           <div className="flex items-center gap-3 min-w-0">
-            <span className="hidden truncate text-xs text-[#5A7566] sm:inline">{context.email}</span>
+            <span className="hidden truncate text-xs font-medium text-[#4D695A] sm:inline">
+              Welcome, {context.displayName}
+            </span>
             <form action={logoutAction}>
               <button
                 type="submit"

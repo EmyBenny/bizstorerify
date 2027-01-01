@@ -7,7 +7,7 @@ interface DashboardShellProps {
 }
 
 export function DashboardShell({ context, children }: DashboardShellProps) {
-  const displayName = context.profile?.full_name || context.email;
+  const displayName = context.displayName;
 
   return (
     <DashboardShellClient

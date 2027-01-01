@@ -18,6 +18,7 @@ import {
   IndustriesCarousel,
   InteractiveBusinessHub,
 } from "@/components/marketing/home-interactive";
+import { isSupabaseConfigured } from "@/config/env";
 import { PLAN_CATALOG } from "@/config/plans";
 import { formatMoney } from "@/lib/money";
 
@@ -43,8 +44,34 @@ const THREE_CAPABILITIES = [
 ];
 
 export default function MarketingHomePage() {
+  const showPreviewLinks = !isSupabaseConfigured();
+
   return (
     <div className="min-h-screen bg-[#F6F8F5] text-[#072415]">
+      {showPreviewLinks ? (
+        <div className="border-b border-[#B8F22C]/30 bg-[#062B16] px-4 py-2 text-xs text-[#E8F4EC]">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong className="font-semibold text-[#B8F22C]">AI Studio Preview:</strong>{" "}
+              Inspect every screen right here before pushing to GitHub.
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/preview"
+                className="inline-flex h-7 items-center rounded-full bg-[#B8F22C] px-3.5 text-[11px] font-bold text-[#031B0E] transition-colors hover:bg-[#A7E31B]"
+              >
+                Merchant Preview
+              </Link>
+              <Link
+                href="/superadminportal"
+                className="inline-flex h-7 items-center rounded-full border border-white/25 bg-white/10 px-3.5 text-[11px] font-semibold text-white transition-colors hover:border-[#B8F22C] hover:text-[#B8F22C]"
+              >
+                Super Admin Portal
+              </Link>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <MarketingHeader />
 
       <main>

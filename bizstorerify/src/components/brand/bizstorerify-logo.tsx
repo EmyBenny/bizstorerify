@@ -1,65 +1,107 @@
 export function BizstorerifyLogo({
   tone = "dark",
   size = "md",
+  showTagline = true,
 }: {
   tone?: "dark" | "light";
   size?: "sm" | "md";
+  showTagline?: boolean;
 }) {
-  const iconSize = size === "sm" ? 28 : 34;
-  const textClass =
+  const isDark = tone === "dark";
+  const iconWidth = size === "sm" ? 38 : 48;
+  const iconHeight = size === "sm" ? 28 : 36;
+  const wordmarkClass =
     size === "sm"
-      ? "text-base font-bold tracking-tight"
-      : "text-xl font-extrabold tracking-tight";
+      ? "text-[16px] font-extrabold tracking-[-0.025em] leading-[1.02]"
+      : "text-[22px] font-extrabold tracking-[-0.03em] leading-[1.02]";
+  const taglineClass =
+    size === "sm"
+      ? "mt-[2px] text-[8.5px] font-medium tracking-[0.02em] leading-none"
+      : "mt-[3px] text-[10.5px] font-medium tracking-[0.02em] leading-none";
+
+  const cartColor = isDark ? "#FFFFFF" : "#07181E";
+  const primaryTextColor = isDark ? "text-white" : "text-[#07181E]";
+  const accentTextColor = isDark ? "text-[#7BE036]" : "text-[#2E8B22]";
+  const taglineColor = isDark ? "text-[#CBE0D1]" : "text-[#1D352A]";
+  const speedTop = isDark ? "#8EE62E" : "#3FA526";
+  const speedMid = isDark ? "#B8F22C" : "#5BBD2F";
+  const speedBot = isDark ? "#6DD832" : "#319421";
 
   return (
-    <span className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0">
+    <span className="inline-flex items-center gap-2 whitespace-nowrap shrink-0">
       <svg
-        width={iconSize}
-        height={iconSize}
-        viewBox="0 0 40 40"
+        width={iconWidth}
+        height={iconHeight}
+        viewBox="0 0 64 48"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
         className="shrink-0"
       >
-        {/* Bag handle */}
+        {/* Three motion speed lines (left of cart) */}
         <path
-          d="M14.5 14V11.5C14.5 8.46 16.96 6 20 6C23.04 6 25.5 8.46 25.5 11.5V14"
-          stroke={tone === "dark" ? "#B8F22C" : "#062B16"}
+          d="M7 16.5H19.5"
+          stroke={speedTop}
           strokeWidth="2.8"
           strokeLinecap="round"
         />
-        {/* Bag body */}
         <path
-          d="M8.4 13.5C8.65 12.1 9.86 11 11.3 11H28.7C30.14 11 31.35 12.1 31.6 13.5L34.4 29.8C34.92 32.8 32.61 35.5 29.57 35.5H10.43C7.39 35.5 5.08 32.8 5.6 29.8L8.4 13.5Z"
-          fill={tone === "dark" ? "#B8F22C" : "#062B16"}
-        />
-        {/* Rocket silhouette */}
-        <path
-          d="M25.6 17.6C23.8 17.2 21.1 18.1 18.7 20.5L16.3 20.7C15.9 20.73 15.6 20.96 15.4 21.3L14.2 23.4C14.0 23.7 14.2 24.1 14.6 24.2L16.7 24.7L18.5 26.5L19.0 28.6C19.1 29.0 19.5 29.2 19.8 29.0L21.9 27.8C22.24 27.6 22.47 27.3 22.5 26.9L22.7 24.5C25.1 22.1 26.0 19.4 25.6 17.6Z"
-          fill={tone === "dark" ? "#031B0E" : "#B8F22C"}
-        />
-        <circle
-          cx="21.7"
-          cy="21.5"
-          r="1.35"
-          fill={tone === "dark" ? "#B8F22C" : "#062B16"}
+          d="M2.5 22.5H17.5"
+          stroke={speedMid}
+          strokeWidth="2.8"
+          strokeLinecap="round"
         />
         <path
-          d="M15.8 25.9L14.0 29.2L17.3 27.4"
-          stroke={tone === "dark" ? "#031B0E" : "#B8F22C"}
-          strokeWidth="1.9"
+          d="M8.5 28.5H20.5"
+          stroke={speedBot}
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+
+        {/* Cart handle flowing down to basket base */}
+        <path
+          d="M18.5 8.5H24.5C25.9 8.5 27.1 9.4 27.5 10.7L33 29.2C33.4 30.5 34.6 31.4 36 31.4H51.6C52.9 31.4 54.1 30.6 54.6 29.3L59.4 17.5C60 16 58.9 14.3 57.3 14.3H28.8"
+          stroke={cartColor}
+          strokeWidth="3.6"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
+
+        {/* Horizontal basket divider */}
+        <path
+          d="M31.6 22.4H56.6"
+          stroke={cartColor}
+          strokeWidth="3.1"
+          strokeLinecap="round"
+        />
+
+        {/* Two hollow wheels */}
+        <circle
+          cx="37.2"
+          cy="40"
+          r="3.6"
+          stroke={cartColor}
+          strokeWidth="3.1"
+        />
+        <circle
+          cx="50.8"
+          cy="40"
+          r="3.6"
+          stroke={cartColor}
+          strokeWidth="3.1"
+        />
       </svg>
-      <span className={`font-display ${textClass}`}>
-        <span className={tone === "dark" ? "text-white" : "text-[#031B0E]"}>
-          Biz
+
+      <span className="flex flex-col">
+        <span className={`font-display ${wordmarkClass}`}>
+          <span className={primaryTextColor}>Bizstore</span>
+          <span className={accentTextColor}>rify</span>
         </span>
-        <span className={tone === "dark" ? "text-[#B8F22C]" : "text-[#2A7A13]"}>
-          storerify
-        </span>
+        {showTagline ? (
+          <span className={`${taglineClass} ${taglineColor}`}>
+            Shop. Manage. Grow.
+          </span>
+        ) : null}
       </span>
     </span>
   );

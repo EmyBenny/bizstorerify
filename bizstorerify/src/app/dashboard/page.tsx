@@ -34,7 +34,7 @@ export default async function DashboardOverviewPage({
 }) {
   const [context, params] = await Promise.all([requireAuthenticatedUser(), searchParams]);
   const justCreated = params.created === "1";
-  const displayName = context.profile?.full_name || context.email;
+  const displayName = context.displayName;
   const activeTenant = context.activeTenant;
 
   if (!activeTenant) {
@@ -154,6 +154,9 @@ export default async function DashboardOverviewPage({
             </span>
           )}
           <div className="min-w-0">
+            <p className="text-xs font-semibold text-[#237B14]">
+              Welcome, {displayName}
+            </p>
             <h1 className="truncate font-display text-2xl font-bold tracking-tight text-[#072415]">
               {activeTenant.business_name}
             </h1>
